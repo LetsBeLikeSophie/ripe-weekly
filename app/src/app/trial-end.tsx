@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
-import { Brand, Button, Hand, IconButton, Screen, T, Title } from "../components/ui";
+import { Brand, Button, divider, Group, Hand, IconButton, Screen, T, Title } from "../components/ui";
 import { color, font, radius } from "../theme/tokens";
 import { listReports, listTopics, Report, Topic } from "../lib/api";
 
@@ -33,14 +33,14 @@ export default function TrialEnd() {
         </View>
       </View>
       {topics.length ? (
-        <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 }}>
+        <Group>
           {topics.map((t, i) => (
-            <View key={t.id} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 52, borderBottomWidth: i < topics.length - 1 ? 1 : 0, borderColor: color.divider }}>
+            <View key={t.id} style={[{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 52 }, divider(i === topics.length - 1)]}>
               <T v="bodyBold" style={{ flex: 1 }} lines={1}>{t.title}</T>
               <T v="caption" c={color.text4}>쉬는 중</T>
             </View>
           ))}
-        </View>
+        </Group>
       ) : null}
       <T v="caption" c={color.text3}>설정은 그대로 남아 있어요. 요금제를 고르면 다음 주부터 바로 다시 와요. 지난 리포트는 계속 볼 수 있어요.</T>
     </Screen>

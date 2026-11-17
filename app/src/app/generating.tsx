@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { router, useLocalSearchParams } from "expo-router";
-import { Brand, Button, Hand, IconButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
+import { Brand, Button, Hand, IconButton, Screen, Spacer, T, Title } from "../components/ui";
 import { RipeMark } from "../components/RipeMark";
 import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
@@ -12,7 +12,7 @@ import { registerPush } from "../lib/push";
 
 const EXPECT_MS = 80_000; // 첫 조사 평균 시간
 const FILL = "#C9D7F2"; // 진행 채움 (목업 값)
-const INK = "#1F3A72"; // 진행 상자 글자 (목업 값)
+const INK = color.blueInk; // 진행 상자 글자 (목업 값)
 const STEPS = ["국내 뉴스·SNS 찾아보기", "해외에서 넘어오는 것 확인하기", "3분 분량으로 정리하기"];
 
 export default function Generating() {
@@ -110,7 +110,7 @@ export default function Generating() {
       <View style={{ backgroundColor: color.white, borderRadius: radius.card, padding: 18, gap: 16 }}>
         {STEPS.map((s, i) => (
           <View key={s} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: i < step ? color.blue : "transparent", borderWidth: i < step ? 0 : i === step ? 3 : 2, borderColor: i === step ? color.blue : "#CFCFC8" }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: i < step ? color.blue : "transparent", borderWidth: i < step ? 0 : i === step ? 3 : 2, borderColor: i === step ? color.blue : color.grabberDark }}>
               {i < step ? <Icon name="check" size={14} stroke={color.white} width={3} /> : null}
             </View>
             <T v={i === step ? "bodyBold" : "body"} c={i > step ? color.text4 : color.ink}>{i === step ? `${s}…` : s}</T>

@@ -14,6 +14,8 @@ export const color = {
   line: "#E2E2DC",
   divider: "#ECECE6",
   grabber: "#D5D5CF",
+  grabberDark: "#CFCFC8", // 시안 시트 손잡이, 진행 단계 빈 동그라미
+  boxLine: "#C9C9C2", // 체크 상자 테두리
   muted: "#ECECE6",
   red: "#B42318",
   redSoft: "#FDECEA",
@@ -21,12 +23,14 @@ export const color = {
   kakao: "#FEE500",
   kakaoInk: "#191919",
   dim: "rgba(27,27,27,0.42)",
+  dimNavy: "rgba(20,24,40,0.45)", // 시안 시트(되묻기·로그인) 뒤 어둡게
+  blueInk: "#1F3A72", // 파란 상자 위 진한 글자
   barIdle: "#D5DCEC",
 } as const;
 
 // 단계별 색 (목업 리포트 화면): [태그 배경, 태그 글자, 막대·점]
 export const stageColor: Record<string, [string, string, string]> = {
-  new: ["#E8EEF9", "#2F5FB3", "#2F5FB3"],
+  new: [color.blueSoft, color.blue, color.blue],
   rising: ["#FFE3C2", "#7A3B00", "#E2621B"],
   peak: ["#FFD1D1", "#7F1D1D", "#B42318"],
   cooling: ["#DCE6F2", "#1F3A5C", "#5A7BA8"],
@@ -46,6 +50,7 @@ export const radius = {
   card: 18,
   cardLg: 20,
   sheet: 26,
+  sheetLg: 28, // 시안 시트 (닫기 버튼 없는 질문 시트)
   pill: 999,
 } as const;
 
@@ -68,6 +73,7 @@ export const type = {
   h1: { fontFamily: font.title, fontSize: 38, lineHeight: 43 },
   h2: { fontFamily: font.title, fontSize: 26, lineHeight: 31 },
   h3: { fontFamily: font.title, fontSize: 24, lineHeight: 30 },
+  sheetTitle: { fontFamily: font.title, fontSize: 30, lineHeight: 36 }, // 닫기 없는 질문 시트 제목
   hand: { fontFamily: font.hand, fontSize: 22, lineHeight: 24 },
   handLg: { fontFamily: font.hand, fontSize: 26, lineHeight: 28 },
   body: { fontFamily: font.body, fontSize: 15, lineHeight: 23 },
@@ -75,7 +81,9 @@ export const type = {
   small: { fontFamily: font.body, fontSize: 14, lineHeight: 21 },
   smallBold: { fontFamily: font.bodyBold, fontSize: 14, lineHeight: 21 },
   caption: { fontFamily: font.body, fontSize: 13, lineHeight: 19 },
+  captionBold: { fontFamily: font.bodyBold, fontSize: 13, lineHeight: 19 },
   micro: { fontFamily: font.body, fontSize: 12, lineHeight: 17 },
+  microBold: { fontFamily: font.bodyBold, fontSize: 12, lineHeight: 17 },
   label: { fontFamily: font.bodyBold, fontSize: 12, lineHeight: 16, letterSpacing: 1 },
   button: { fontFamily: font.bodyBold, fontSize: 16 },
 } as const;

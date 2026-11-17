@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleProp, Text, TextStyle, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { color, font, radius, size, space, stageColor, type } from "../theme/tokens";
-import { Icon, IconName, TOPIC_ICONS } from "./Icon";
+import { Icon, IconName, KakaoLogo, TOPIC_ICONS } from "./Icon";
 
 // ---------- 화면 틀 ----------
 export function Screen({ children, scroll = false, bg = color.bg, padded = true, top, footer, style }: {
@@ -64,7 +64,7 @@ export function IconButton({ name, label, onPress, tone = "plain", iconColor }: 
 }
 
 // ---------- 글자 ----------
-export function Title({ children, color: c = color.blue, size: s = "hero", style }: { children: ReactNode; color?: string; size?: "hero" | "h1" | "h2" | "h3"; style?: StyleProp<TextStyle> }) {
+export function Title({ children, color: c = color.blue, size: s = "hero", style }: { children: ReactNode; color?: string; size?: "hero" | "h1" | "h2" | "h3" | "sheetTitle"; style?: StyleProp<TextStyle> }) {
   return <Text accessibilityRole="header" style={[type[s], { color: c }, style]}>{children}</Text>;
 }
 export function Hand({ children, lg, style }: { children: ReactNode; lg?: boolean; style?: StyleProp<TextStyle> }) {
@@ -75,7 +75,13 @@ export function T({ children, v = "body", c = color.ink, style, lines }: {
 }) {
   return <Text numberOfLines={lines} style={[type[v], { color: c }, style]}>{children}</Text>;
 }
-export const B = ({ children, c }: { children: ReactNode; c?: string }) => <Text style={{ fontFamily: font.bodyBold, color: c }}>{children}</Text>;
+// 문장 안 굵은 글자 (색을 주면 그 색)
+export const B = ({ children, c }: { children: ReactNode; c?: string }) => <Text style={c ? { fontFamily: font.bodyBold, color: c } : { fontFamily: font.bodyBold }}>{children}</Text>;
+
+// 작은 소제목 (13 굵게 회색)
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <Text accessibilityRole="header" style={[type.captionBold, { color: color.text4 }]}>{children}</Text>;
+}
 
 // ---------- 버튼 ----------
 type BtnKind = "primary" | "secondary" | "danger" | "kakao" | "google" | "ghost";
@@ -127,6 +133,77 @@ export function TextButton({ label, onPress, c = color.text3, align = "center", 
   );
 }
 
+// 카카오·구글 로그인 버튼 (목업: 네모 둥근 14, 로고 + 15 굵게. 구글은 검은 테두리)
+export function SocialButton({ kind, label, onPress, disabled, loading, disabledOpacity = 0.4 }: {
+  kind: "kakao" | "google"; label: string; onPress?: () => void; disabled?: boolean; loading?: boolean; disabledOpacity?: number;
+}) {
+  const kakao = kind === "kakao";
+  const fg = kakao ? color.kakaoInk : color.ink;
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading} onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: size.button, borderRadius: radius.input,
+        backgroundColor: kakao ? color.kakao : color.white, borderWidth: kakao ? 0 : 2, borderColor: color.ink,
+        opacity: disabled ? disabledOpacity : pressed ? 0.85 : 1,
+      })}>
+      {loading ? <ActivityIndicator color={fg} /> : kakao ? <KakaoLogo size={20} /> : (
+        <View style={{ width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: color.ink, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontFamily: font.bodyBold, fontSize: 11, lineHeight: 14, color: color.ink }}>G</Text>
+        </View>
+      )}
+      <Text style={{ fontFamily: font.bodyBold, fontSize: 15, color: fg }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// 말로 입력 버튼 (듣는 중이면 파랗게 채움). 크기·모서리는 놓이는 자리에 맞춘다.
+export function MicButton({ on, onPress, label, size: s = 48, round = radius.input, disabled, style }: {
+  on: boolean; onPress: () => void; label: string; size?: number; round?: number; disabled?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={on ? "말하기 멈추기" : label} accessibilityState={disabled === undefined ? { selected: on } : { selected: on, disabled }}
+      disabled={disabled} onPress={onPress}
+      style={[{ width: s, height: s, borderRadius: round, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.blue : color.blueSoft }, style]}>
+      <Icon name="mic" size={22} stroke={on ? color.white : color.blue} />
+    </Pressable>
+  );
+}
+
+// 회색 트랙 위 흰 칸이 움직이는 고르기 (sm: 위쪽 줄 안 작은 것 · md: 꽉 찬 탭)
+export function Segmented<V extends string | boolean>({ options, value, onChange, size: sz = "md", role = "tab", label, style }: {
+  options: { value: V; label: string }[]; value: V; onChange: (v: V) => void; size?: "sm" | "md"; role?: "tab" | "radio"; label?: string; style?: StyleProp<ViewStyle>;
+}) {
+  const sm = sz === "sm";
+  return (
+    <View accessibilityRole={role === "tab" ? "tablist" : "radiogroup"} accessibilityLabel={label}
+      style={[{ flexDirection: "row", gap: sm ? 0 : 6, backgroundColor: color.muted, borderRadius: radius.pill, padding: sm ? 3 : 4 }, style]}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.label} accessibilityRole={role} accessibilityState={role === "tab" ? { selected: on } : { checked: on }} onPress={() => onChange(o.value)}
+            style={[{ minHeight: sm ? 36 : 40, borderRadius: radius.pill, justifyContent: "center", backgroundColor: on ? color.white : "transparent" },
+              sm ? { paddingHorizontal: 12, shadowColor: "#000", shadowOpacity: on ? 0.12 : 0, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: on ? 1 : 0 }
+                : { flex: 1, alignItems: "center" }]}>
+            <T v={sm ? "microBold" : "smallBold"} c={on ? color.ink : color.text3}>{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// 위쪽 줄: 왼쪽 뒤로(또는 닫기) 버튼, 오른쪽 자리 (큰 제목이 본문에 있는 화면들)
+export function NavBar({ icon = "back", label, onPress, right, style }: {
+  icon?: "back" | "close"; label: string; onPress?: () => void; right?: ReactNode; style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ paddingHorizontal: 16, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, style]}>
+      <IconButton name={icon} label={label} onPress={onPress ?? (() => router.back())} />
+      {right}
+    </View>
+  );
+}
+
 // ---------- 묶음 ----------
 export function Card({ children, style, tone = "white", onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; tone?: "white" | "blue" | "soft" | "red"; onPress?: () => void }) {
   const bg = { white: color.white, blue: color.blue, soft: color.blueSoft, red: color.redSoft }[tone];
@@ -135,10 +212,17 @@ export function Card({ children, style, tone = "white", onPress }: { children: R
   return <View style={[base, style]}>{children}</View>;
 }
 
+// 흰 묶음 상자 (안에 줄들을 넣는다)
+export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 }, style]}>{children}</View>;
+}
+// 묶음 안 줄 사이 선 (마지막 줄은 없음)
+export const divider = (last: boolean): ViewStyle => ({ borderBottomWidth: last ? 0 : 1, borderColor: color.divider });
+
 // 흰 카드 안 "이름 — 값" 줄들
 export function InfoRows({ rows }: { rows: { k: string; v: ReactNode; onPress?: () => void }[] }) {
   return (
-    <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 }}>
+    <Group>
       {rows.map((r, i) => {
         const inner = (
           <>
@@ -146,27 +230,30 @@ export function InfoRows({ rows }: { rows: { k: string; v: ReactNode; onPress?: 
             {typeof r.v === "string" ? <T v="bodyBold">{r.v}</T> : r.v}
           </>
         );
-        const st: ViewStyle = { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderColor: color.divider };
+        const st: ViewStyle = { flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52, ...divider(i === rows.length - 1) };
         return r.onPress
           ? <Pressable key={r.k} accessibilityRole="button" onPress={r.onPress} style={st}>{inner}</Pressable>
           : <View key={r.k} style={st}>{inner}</View>;
       })}
-    </View>
+    </Group>
   );
 }
 
-// 링크처럼 생긴 목록 줄 (프로필 등)
-export function LinkRows({ rows }: { rows: { label: string; onPress: () => void; danger?: boolean }[] }) {
+// 링크처럼 생긴 목록 줄 (프로필 등). 오른쪽에 값(회색 작은 글자)이나 화살표.
+export function LinkRows({ rows, chevron = true, style }: {
+  rows: { label: string; value?: string; onPress: () => void; danger?: boolean }[]; chevron?: boolean; style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 }}>
+    <Group style={style}>
       {rows.map((r, i) => (
         <Pressable key={r.label} accessibilityRole="link" onPress={r.onPress}
-          style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderColor: color.divider }}>
+          style={({ pressed }) => [{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52, opacity: pressed ? 0.6 : 1 }, divider(i === rows.length - 1)]}>
           <T v="bodyBold" c={r.danger ? color.red : color.ink}>{r.label}</T>
-          <Icon name="chevronRight" size={18} stroke={color.text4} />
+          {r.value ? <T v="caption" c={color.text3}>{r.value}</T> : null}
+          {chevron ? <Icon name="chevronRight" size={18} stroke={color.text4} /> : null}
         </Pressable>
       ))}
-    </View>
+    </Group>
   );
 }
 
@@ -180,6 +267,47 @@ export function Chip({ label, onPress, on, dashed }: { label: string; onPress?: 
   );
 }
 
+// 고르는 카드: 고르면 파랗게 채워지고, 아니면 흰 바탕 + 회색 테두리. 안쪽 여백·글자는 화면이 넣는다.
+export function ChoiceCard({ on, onPress, role = "radio", style, children }: {
+  on: boolean; onPress: () => void; role?: "radio" | "button"; style?: StyleProp<ViewStyle>; children?: ReactNode;
+}) {
+  return (
+    <Pressable accessibilityRole={role} accessibilityState={role === "radio" ? { checked: on } : { selected: on }} onPress={onPress}
+      style={[{ borderRadius: 16, borderWidth: 2, borderColor: on ? color.blue : color.line, backgroundColor: on ? color.blue : color.white }, style]}>
+      {children}
+    </Pressable>
+  );
+}
+
+// 흰 테두리 칸 버튼 (나란히 놓는 바로가기·공유 칸)
+export function Tile({ onPress, label, style, children }: { onPress: () => void; label?: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [{ alignItems: "center", justifyContent: "center", borderRadius: 16, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, opacity: pressed ? 0.7 : 1 }, style]}>
+      {children}
+    </Pressable>
+  );
+}
+
+// 파란 작은 표시 (예: "지금", "AI가 만드는 리포트예요")
+export function Badge({ label, size: sz = "sm", style }: { label: string; size?: "sm" | "md"; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ backgroundColor: color.blueSoft, borderRadius: radius.pill, paddingHorizontal: sz === "sm" ? 8 : 10, paddingVertical: sz === "sm" ? 2 : 4 }, style]}>
+      <T v="microBold" c={color.blue}>{label}</T>
+    </View>
+  );
+}
+
+// 누른 뒤 아래에 뜨는 파란 확인 한 줄
+export function StatusLine({ text }: { text: string }) {
+  return (
+    <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <Icon name="check" size={16} stroke={color.blue} width={2.6} />
+      <T v="captionBold" c={color.blue}>{text}</T>
+    </View>
+  );
+}
+
 // 체크 동그라미 (켜짐/꺼짐)
 export function CheckCircle({ on, size: s = 26 }: { on: boolean; size?: number }) {
   return (
@@ -190,14 +318,24 @@ export function CheckCircle({ on, size: s = 26 }: { on: boolean; size?: number }
   );
 }
 
-// 체크 상자 (동의용)
-export function CheckBox({ on, label, onPress, children }: { on: boolean; label?: string; onPress: () => void; children?: ReactNode }) {
+// 네모 체크 표시 (기본 26, 둥근 8)
+export function CheckSquare({ on, size: s = 26, round = 8, mark = 16 }: { on: boolean; size?: number; round?: number; mark?: number }) {
+  return (
+    <View style={{ width: s, height: s, borderRadius: round, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.blue : color.white, borderWidth: on ? 0 : 2, borderColor: color.boxLine }}>
+      {on ? <Icon name="check" size={mark} stroke={color.white} width={2.6} /> : null}
+    </View>
+  );
+}
+
+// 체크 상자 (동의용). box 로 상자 크기, minHeight·style 로 줄 크기를 맞춘다.
+export function CheckBox({ on, label, onPress, children, box, minHeight = 48, style }: {
+  on: boolean; label?: string; onPress: () => void; children?: ReactNode;
+  box?: { size?: number; round?: number; mark?: number }; minHeight?: number; style?: StyleProp<ViewStyle>;
+}) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48 }}>
-      <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.blue : color.white, borderWidth: on ? 0 : 2, borderColor: "#C9C9C2" }}>
-        {on ? <Icon name="check" size={16} stroke={color.white} width={2.6} /> : null}
-      </View>
+      style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight }, style]}>
+      <CheckSquare on={on} {...box} />
       {label ? <T v="bodyBold" style={{ flex: 1 }}>{label}</T> : children}
     </Pressable>
   );

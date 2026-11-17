@@ -3,9 +3,9 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconButton, T, Title } from "../../../components/ui";
-import { Icon } from "../../../components/Icon";
-import { color, font, radius, space } from "../../../theme/tokens";
+import { NavBar, T, Title } from "../../../components/ui";
+import { Dot, Icon } from "../../../components/Icon";
+import { color, radius, space } from "../../../theme/tokens";
 import { getTopic, listReports, Report, Topic } from "../../../lib/api";
 import { monthDay, scheduleLabel } from "../../../lib/format";
 
@@ -30,14 +30,13 @@ export default function Archive() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <View style={{ paddingHorizontal: 16, flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52 }}>
-        <IconButton name="back" label="받은 리포트로" onPress={() => router.back()} />
+      <NavBar label="받은 리포트로" right={
         <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/topic/[id]/settings", params: { id } })}
           style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.blueSoft }}>
           <Icon name="gear" size={18} stroke={color.blue} />
           <T v="smallBold" c={color.blue}>설정</T>
         </Pressable>
-      </View>
+      } />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 0, paddingBottom: inset.bottom + 24, gap: 16 }}>
         <View style={{ gap: 2 }}>
           <Title style={{ fontSize: 34, lineHeight: 40 }}>{topic?.title ?? ""}</Title>
@@ -51,14 +50,14 @@ export default function Archive() {
                 <View style={{ alignItems: "center", width: 14 }}>
                   {isNew ? (
                     <View style={{ width: 20, height: 20, borderRadius: 10, marginTop: 16, marginBottom: -4, backgroundColor: color.barIdle, alignItems: "center", justifyContent: "center" }}>
-                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color.blue }} />
+                      <Dot size={12} />
                     </View>
-                  ) : <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 20, backgroundColor: color.blueLine }} />}
+                  ) : <View style={{ marginTop: 20 }}><Dot size={12} fill={color.blueLine} /></View>}
                   <View style={{ width: 2, flexGrow: 1, backgroundColor: i < reports.length - 1 ? color.barIdle : "transparent" }} />
                 </View>
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
                   style={{ flex: 1, gap: 3, backgroundColor: color.white, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10, borderWidth: isNew ? 2 : 0, borderColor: color.blue }}>
-                  <T v="micro" c={color.text4} style={{ fontFamily: font.bodyBold }}>{monthDay(r.created_at)}{isNew ? <Text style={{ color: "#E2621B" }}>  새로 왔어요</Text> : null}</T>
+                  <T v="microBold" c={color.text4}>{monthDay(r.created_at)}{isNew ? <Text style={{ color: "#E2621B" }}>  새로 왔어요</Text> : null}</T>
                   <T v="bodyBold" style={{ fontSize: 16, lineHeight: 22 }}>{r.status === "failed" ? "이번 회차는 못 만들었어요" : r.title}</T>
                   <T v="micro" c={color.text3}>{meta(r, i)}</T>
                 </Pressable>

@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Screen, Spacer, T, TextButton, TopBar } from "../components/ui";
-import { color, radius } from "../theme/tokens";
+import { Button, divider, Group, Screen, Spacer, T, TextButton, TopBar } from "../components/ui";
+import { color } from "../theme/tokens";
 import { exportMyData, myDataCounts } from "../lib/api";
 import { db, supabase } from "../lib/supabase";
 
@@ -39,15 +39,15 @@ export default function MyData() {
   return (
     <Screen scroll style={{ paddingTop: 8 }} top={<TopBar title="내 데이터" label="프로필로" />}>
       <T v="small" c={color.text3}>Ripe Weekly가 가진 내 정보예요. 전부 내려받거나 지울 수 있어요.</T>
-      <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 4 }}>
+      <Group>
         {rows.map((r, i) => (
           <Pressable key={r.k} accessibilityRole={r.onPress ? "link" : undefined} disabled={!r.onPress} onPress={r.onPress}
-            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 50, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderColor: color.divider }}>
+            style={[{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, minHeight: 50 }, divider(i === rows.length - 1)]}>
             <T>{r.k}</T>
             <T v="bodyBold" lines={1} style={{ flexShrink: 1, textAlign: "right" }}>{r.v}</T>
           </Pressable>
         ))}
-      </View>
+      </Group>
       <T v="micro" c={color.text4}>리포트를 만들 때 AI에는 요청 문장과 질문만 보내요. 이름·메일은 보내지 않아요.</T>
       <View style={{ flexDirection: "row" }}><Button label={label} onPress={async () => {
         setLabel("만드는 중…");

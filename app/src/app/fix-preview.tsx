@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Sheet } from "../components/Sheet";
-import { ButtonPair, T } from "../components/ui";
-import { color, font, radius } from "../theme/tokens";
+import { ButtonPair, divider, Group, T } from "../components/ui";
+import { color, font } from "../theme/tokens";
 import { applyFix, FixPreview, previewFix } from "../lib/api";
 import { monthDay } from "../lib/format";
 
@@ -36,14 +36,14 @@ export default function FixPreviewSheet() {
     }>
       <T v="small" c={color.text3}>"{text}"</T>
       {!p ? <T c={color.text4}>바뀌는 내용을 정리하고 있어요…</T> : p.error ? <T c={color.red}>{p.error}</T> : (
-        <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 6 }}>
+        <Group style={{ paddingVertical: 6 }}>
           {rows.map((r, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 10, borderBottomWidth: i < rows.length - 1 ? 1 : 0, borderColor: color.divider }}>
+            <View key={i} style={[{ flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 10 }, divider(i === rows.length - 1)]}>
               <Text style={{ width: 52, flexShrink: 0, fontFamily: font.bodyBold, fontSize: 15, lineHeight: 22, color: r.c }}>{r.k}</Text>
               <Text style={{ flex: 1, fontFamily: font.body, fontSize: 15, lineHeight: 22, color: color.ink }}>{r.v}</Text>
             </View>
           ))}
-        </View>
+        </Group>
       )}
     </Sheet>
   );

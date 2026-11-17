@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Card, Chip, Hand, IconButton, STAGE_LABEL, StageTag, T, Title, WeekBars } from "../../components/ui";
+import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, Title, WeekBars } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { TrendCurve } from "../../components/TrendCurve";
 import { color, font, radius, space } from "../../theme/tokens";
@@ -83,7 +83,7 @@ export default function ReportScreen() {
         <View style={{ flex: 1, paddingHorizontal: space.screenX, gap: 14, paddingBottom: inset.bottom + 24 }}>
           <Title>{"이번 리포트를\n못 만들었어요."}</Title>
           <Card>
-            <T>글을 모으다가 연결이 끊겼어요. <Text style={{ fontFamily: font.bodyBold }}>1시간 뒤에 알아서 다시</Text> 해 볼게요.</T>
+            <T>글을 모으다가 연결이 끊겼어요. <B>1시간 뒤에 알아서 다시</B> 해 볼게요.</T>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Icon name="check" size={16} stroke={color.text3} width={2.6} />
               <T v="caption" c={color.text3}>못 만든 회차는 횟수에 안 세요</T>
@@ -112,7 +112,7 @@ export default function ReportScreen() {
           <>
             <Title>{quietWeeks > 1 ? `${quietWeeks}주째\n조용해요.` : "이번 주는\n조용해요."}</Title>
             <Card style={{ gap: 10, paddingVertical: 14 }}>
-              <T v="small">그래도 이번 주 <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>글 {rep.docs_read ?? 0}개</Text>, <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>출처 {rep.sources_count ?? 0}곳</Text>을 다 읽었어요. 새로 뜬 건 없었어요.</T>
+              <T v="small">그래도 이번 주 <B c={color.blue}>글 {rep.docs_read ?? 0}개</B>, <B c={color.blue}>출처 {rep.sources_count ?? 0}곳</B>을 다 읽었어요. 새로 뜬 건 없었어요.</T>
               {readBars.length > 1 ? (
                 <View accessibilityLabel={`최근 ${readBars.length}주 읽은 글 수: ${readBars.join(", ")}`} style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, height: 36 }}>
                   {readBars.map((v, i) => (
@@ -124,7 +124,7 @@ export default function ReportScreen() {
               {items.length ? (
                 <View style={{ gap: 4, borderTopWidth: 1, borderColor: color.divider, paddingTop: 10 }}>
                   {items.slice(0, 3).map((it) => (
-                    <T key={it.name} v="caption" c={it.stage === "cooling" ? color.text3 : color.ink}><Text style={{ fontFamily: font.bodyBold }}>{it.name}</Text> · {STAGE_LABEL[it.stage] ?? it.stage}</T>
+                    <T key={it.name} v="caption" c={it.stage === "cooling" ? color.text3 : color.ink}><B>{it.name}</B> · {STAGE_LABEL[it.stage] ?? it.stage}</T>
                   ))}
                 </View>
               ) : null}
@@ -138,14 +138,14 @@ export default function ReportScreen() {
               {SUGGEST.map(([k, title, desc]) => {
                 const on = sug === k;
                 return (
-                  <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { if (on) { setSug(null); return; } setSug(k); sendFeedback(id, `suggest:${k}`, "text"); }}
-                    style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: on ? color.blue : color.line, backgroundColor: on ? color.blue : color.white, gap: 2 }}>
+                  <ChoiceCard key={k} role="button" on={on} onPress={() => { if (on) { setSug(null); return; } setSug(k); sendFeedback(id, `suggest:${k}`, "text"); }}
+                    style={{ paddingVertical: 12, paddingHorizontal: 14, gap: 2 }}>
                     <T v="bodyBold" c={on ? color.white : color.ink}>{title}</T>
                     <T v="caption" c={on ? color.white : color.ink} style={{ opacity: 0.85 }}>{desc}</T>
-                  </Pressable>
+                  </ChoiceCard>
                 );
               })}
-              {sug ? <Status text={SUGGEST.find((s) => s[0] === sug)![3]} /> : null}
+              {sug ? <StatusLine text={SUGGEST.find((s) => s[0] === sug)![3]} /> : null}
             </View>
           </>
         ) : (
@@ -184,12 +184,12 @@ export default function ReportScreen() {
                   {it.angle || it.term ? (
                     <View style={{ backgroundColor: color.bg, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
                       {it.angle ? <T v="caption">{it.angle}</T> : null}
-                      {it.term ? <T v="caption"><Text style={{ fontFamily: font.bodyBold }}>{it.term.word}</Text> = {it.term.meaning}</T> : null}
+                      {it.term ? <T v="caption"><B>{it.term.word}</B> = {it.term.meaning}</T> : null}
                     </View>
                   ) : null}
                   {it.link ? (
                     <Pressable accessibilityRole="link" onPress={() => Linking.openURL(it.link!)}>
-                      <T v="micro" c={color.text4}>출처 {it.sources.length}곳 · {it.sources[0]?.title ?? ""} <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>보기 →</Text></T>
+                      <T v="micro" c={color.text4}>출처 {it.sources.length}곳 · {it.sources[0]?.title ?? ""} <B c={color.blue}>보기 →</B></T>
                     </Pressable>
                   ) : null}
                 </View>
@@ -213,7 +213,7 @@ export default function ReportScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {CHIPS.map(([k, label]) => <Chip key={k} label={label} on={!!chips[k]} onPress={() => feedback(k)} />)}
           </View>
-          {Object.values(chips).some(Boolean) ? <Status text="다음 리포트부터 반영할게요" /> : null}
+          {Object.values(chips).some(Boolean) ? <StatusLine text="다음 리포트부터 반영할게요" /> : null}
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/ask/[id]", params: { id } })}
@@ -241,24 +241,15 @@ export default function ReportScreen() {
   );
 }
 
-function Status({ text }: { text: string }) {
-  return (
-    <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <Icon name="check" size={16} stroke={color.blue} width={2.6} />
-      <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{text}</T>
-    </View>
-  );
-}
-
 // "이번에 글 N개, 출처 N곳을 읽었어요" + 출처 종류 막대
 function ReadVolume({ rep }: { rep: Report }) {
   const b = rep.source_breakdown ?? {};
-  const parts = [["news", "뉴스", "#2F5FB3"], ["sns", "SNS", "#7FA0DC"], ["overseas", "해외", "#C9935C"], ["other", "기타", "#C9C9C2"]]
+  const parts = [["news", "뉴스", color.blue], ["sns", "SNS", "#7FA0DC"], ["overseas", "해외", "#C9935C"], ["other", "기타", "#C9C9C2"]]
     .map(([k, label, c]) => ({ label, c, n: Number(b[k] ?? 0) })).filter((x) => x.n > 0);
   const total = parts.reduce((a, x) => a + x.n, 0);
   return (
     <Card style={{ gap: 10 }}>
-      <T>이번에 <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>글 {rep.docs_read ?? 0}개</Text>, <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>출처 {rep.sources_count ?? 0}곳</Text>을 읽었어요</T>
+      <T>이번에 <B c={color.blue}>글 {rep.docs_read ?? 0}개</B>, <B c={color.blue}>출처 {rep.sources_count ?? 0}곳</B>을 읽었어요</T>
       {total > 0 ? (
         <>
           <View accessibilityLabel={parts.map((x) => `${x.label} ${x.n}`).join(", ")} style={{ flexDirection: "row", height: 14, borderRadius: radius.pill, overflow: "hidden", gap: 2 }}>

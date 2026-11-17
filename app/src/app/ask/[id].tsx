@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Hand, IconButton, T } from "../../components/ui";
+import { B, Hand, IconButton, MicButton, T } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { color, font, radius } from "../../theme/tokens";
 import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
@@ -13,7 +13,7 @@ import { monthDay } from "../../lib/format";
 function Rich({ text, c }: { text: string; c: string }) {
   return (
     <Text style={{ fontFamily: font.body, fontSize: 15, lineHeight: 23, color: c }}>
-      {text.split(/(\*\*[^*]+\*\*)/g).map((s, i) => s.startsWith("**") ? <Text key={i} style={{ fontFamily: font.bodyBold, color: color.blue }}>{s.slice(2, -2)}</Text> : s)}
+      {text.split(/(\*\*[^*]+\*\*)/g).map((s, i) => s.startsWith("**") ? <B key={i} c={color.blue}>{s.slice(2, -2)}</B> : s)}
     </Text>
   );
 }
@@ -72,7 +72,7 @@ export default function Ask() {
               <Rich text={m.content} c={color.ink} />
               {m.sources?.length ? m.sources.map((s) => (
                 <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
-                  <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>보기 →</Text></T>
+                  <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <B c={color.blue}>보기 →</B></T>
                 </Pressable>
               )) : m.created_at ? <T v="micro" c={color.text4}>이번 리포트 내용을 바탕으로 답했어요</T> : null}
             </View>
@@ -101,7 +101,7 @@ export default function Ask() {
             {sugg.map((s) => (
               <Pressable key={s} accessibilityRole="button" onPress={() => send(s)}
                 style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.blueLine, backgroundColor: color.white, opacity: pressed ? 0.7 : 1 })}>
-                <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{s}</T>
+                <T v="captionBold" c={color.blue}>{s}</T>
               </Pressable>
             ))}
           </ScrollView>
@@ -110,11 +110,7 @@ export default function Ask() {
           <TextInput accessibilityLabel={out ? "질문 입력 (사용 불가)" : "질문 입력"} value={q} onChangeText={setQ} editable={!out}
             placeholder={out ? `${monthDay(left?.resets_at)}에 다시 물어볼 수 있어요` : "궁금한 걸 물어보세요"} placeholderTextColor={color.text4} multiline
             style={{ flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
-          <Pressable accessibilityRole="button" accessibilityLabel={listening ? "말하기 멈추기" : "말로 물어보기"} accessibilityState={{ selected: listening, disabled: out }} disabled={out}
-            onPress={() => setListening(!listening)}
-            style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: listening ? color.blue : color.blueSoft, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="mic" size={22} stroke={listening ? color.white : color.blue} />
-          </Pressable>
+          <MicButton on={listening} onPress={() => setListening(!listening)} label="말로 물어보기" disabled={out} />
           {!out ? (
             <Pressable accessibilityRole="button" accessibilityLabel="보내기" disabled={!q.trim() || busy} onPress={() => send(q)}
               style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: q.trim() && !busy ? color.blue : color.blueLine, alignItems: "center", justifyContent: "center" }}>

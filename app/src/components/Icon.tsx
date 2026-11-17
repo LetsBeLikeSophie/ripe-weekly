@@ -5,6 +5,7 @@ import { color } from "../theme/tokens";
 export type IconName =
   | "back" | "close" | "mic" | "share" | "chat" | "gear" | "trash" | "check" | "refresh" | "wifiOff"
   | "plus" | "list" | "lock" | "eye" | "eyeOff" | "copy" | "undo" | "chevronRight" | "chevronDown" | "send"
+  | "clock" | "shield"
   // 리포트 아이콘 (AI가 고르는 키와 같은 이름)
   | "cake" | "coffee" | "music" | "house" | "chart" | "shopping-bag" | "flask" | "chip" | "shirt" | "sparkle"
   | "plane" | "book" | "leaf" | "game" | "camera" | "heart" | "megaphone" | "briefcase";
@@ -30,6 +31,8 @@ const paths: Record<IconName, string[]> = {
   chevronRight: ["M9 6l6 6-6 6"],
   chevronDown: ["M6 9l6 6 6-6"],
   send: ["M5 12h14M13 6l6 6-6 6"],
+  clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
+  shield: ["M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"],
   cake: ["M4 20h16v-8H4z", "M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.5 4 0", "M12 12V8", "M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"],
   coffee: ["M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z", "M17 10h1.5a2.5 2.5 0 0 1 0 5H17", "M8 3v3M12 3v3"],
   music: ["M9 18V5l11-2v13", "M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"],
@@ -66,6 +69,15 @@ export function Dot({ size = 8, fill = color.blue }: { size?: number; fill?: str
   return (
     <Svg width={size} height={size} viewBox="0 0 10 10">
       <Circle cx={5} cy={5} r={5} fill={fill} />
+    </Svg>
+  );
+}
+
+// 카카오 말풍선 로고 (채운 모양)
+export function KakaoLogo({ size = 20, fill = color.kakaoInk }: { size?: number; fill?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path fill={fill} d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.3 5.9L6.5 20l3.6-2.4c.6.1 1.2.1 1.9.1 5 0 9-3.1 9-6.9S17 4 12 4z" />
     </Svg>
   );
 }

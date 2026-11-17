@@ -1,11 +1,10 @@
 // B11 리포트 설정: 켜기, 받는 날, AI 지시문(읽기 전용·복사), 말로 고치기, 바뀐 내역, 삭제
 import { useCallback, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Clipboard from "expo-clipboard";
-import { IconButton, T, TextButton } from "../../../components/ui";
+import { Badge, ChoiceCard, divider, IconButton, NavBar, SectionLabel, T, TextButton } from "../../../components/ui";
 import { Icon } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { color, font, radius, space } from "../../../theme/tokens";
@@ -15,16 +14,6 @@ import { DAYS, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
 const HOURS = [7, 8, 12, 19];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // 월~일 순서로 보여 준다 (cron 은 0=일)
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo, Consolas, monospace" });
-
-// 받는 날 줄 앞 시계 아이콘 (목업 모양, 공용 Icon 에 없어 여기서만 그림)
-function Clock() {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color.blue} strokeWidth={2} strokeLinecap="round">
-      <Circle cx={12} cy={12} r={9} />
-      <Path d="M12 7v5l3 2" />
-    </Svg>
-  );
-}
 
 export default function TopicSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -42,13 +31,10 @@ export default function TopicSettings() {
 
   const c = parseCron(t.cron);
   const save = async (patch: Partial<Topic>) => { setT({ ...t, ...patch }); await updateTopic(id, patch as any); };
-  const sel = (on: boolean) => ({ backgroundColor: on ? color.blue : color.white, borderColor: on ? color.blue : color.line });
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 4, minHeight: 52, justifyContent: "center" }}>
-        <IconButton name="back" label="지난 리포트로" onPress={() => router.back()} />
-      </View>
+      <NavBar label="지난 리포트로" style={{ paddingBottom: 4 }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 0, paddingBottom: inset.bottom + 28, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 34, lineHeight: 38, color: t.enabled ? color.blue : "#9A9A9A", flex: 1 }}>{t.title}</Text>
@@ -59,7 +45,7 @@ export default function TopicSettings() {
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: whenOpen }} onPress={() => setWhenOpen(!whenOpen)}
             style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 56, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
-              <Clock />
+              <Icon name="clock" size={18} stroke={color.blue} />
               <T v="bodyBold">{c.days.length === 7 ? "매일" : `매주 ${WEEK.filter((d) => c.days.includes(d)).map((d) => DAYS[d]).join("·")}`} · {hourLabel(c.hour)}</T>
             </View>
             <View style={{ transform: [{ rotate: whenOpen ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={18} stroke={color.text4} width={2.2} /></View>
@@ -71,12 +57,12 @@ export default function TopicSettings() {
                   const d = DAYS[i];
                   const on = c.days.includes(i);
                   return (
-                    <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => {
+                    <ChoiceCard key={d} role="button" on={on} onPress={() => {
                       const days = on ? c.days.filter((x) => x !== i) : [...c.days, i];
                       if (days.length) save({ cron: makeCron(days, c.hour, c.minute) });
-                    }} style={[{ flex: 1, height: 38, borderRadius: 10, borderWidth: 2, alignItems: "center", justifyContent: "center" }, sel(on)]}>
-                      <T v="caption" c={on ? color.white : color.ink} style={{ fontFamily: font.bodyBold }}>{d}</T>
-                    </Pressable>
+                    }} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" }}>
+                      <T v="captionBold" c={on ? color.white : color.ink}>{d}</T>
+                    </ChoiceCard>
                   );
                 })}
               </View>
@@ -84,10 +70,10 @@ export default function TopicSettings() {
                 {HOURS.map((h) => {
                   const on = c.hour === h;
                   return (
-                    <Pressable key={h} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => save({ cron: makeCron(c.days, h, 0) })}
-                      style={[{ minHeight: 36, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: 2, alignItems: "center", justifyContent: "center" }, sel(on)]}>
-                      <T v="micro" c={on ? color.white : color.ink} style={{ fontFamily: font.bodyBold }}>{hourLabel(h)}</T>
-                    </Pressable>
+                    <ChoiceCard key={h} role="button" on={on} onPress={() => save({ cron: makeCron(c.days, h, 0) })}
+                      style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" }}>
+                      <T v="microBold" c={on ? color.white : color.ink}>{hourLabel(h)}</T>
+                    </ChoiceCard>
                   );
                 })}
               </View>
@@ -112,7 +98,7 @@ export default function TopicSettings() {
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingRight: 6 }}>
             {t.summary_tags.map((g) => (
-              <View key={g} style={{ backgroundColor: color.white, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}><T v="caption" style={{ fontFamily: font.bodyBold }}>{g}</T></View>
+              <View key={g} style={{ backgroundColor: color.white, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}><T v="captionBold">{g}</T></View>
             ))}
           </View>
           {promptOpen ? (
@@ -133,13 +119,13 @@ export default function TopicSettings() {
         </View>
 
         <View style={{ gap: 8 }}>
-          <T v="caption" c={color.text4} style={{ fontFamily: font.bodyBold }}>바뀐 내역</T>
+          <SectionLabel>바뀐 내역</SectionLabel>
           <View style={{ backgroundColor: color.white, borderRadius: 16, paddingLeft: 16, paddingRight: 8 }}>
             {log.map((l, i) => (
-              <View key={l.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderBottomWidth: i < log.length - 1 ? 1 : 0, borderColor: color.divider }}>
+              <View key={l.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }, divider(i === log.length - 1)]}>
                 <T v="micro" c={color.text4} style={{ width: 40 }}>{md(l.created_at)}</T>
                 <T v="smallBold" style={{ flex: 1 }}>{l.summary ?? l.reason}</T>
-                {i === 0 ? <View style={{ backgroundColor: color.blueSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}><T v="micro" c={color.blue} style={{ fontFamily: font.bodyBold }}>지금</T></View> : null}
+                {i === 0 ? <Badge label="지금" /> : null}
                 {i < log.length - 1 ? (
                   <IconButton name="undo" label={`${l.summary ?? l.reason} 되돌리기`} iconColor={color.blue} onPress={async () => { await revertPrompt(id, log[i + 1].id, l.id); load(); }} />
                 ) : null}

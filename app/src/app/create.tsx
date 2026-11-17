@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { BottomNav, Button, Hand, IconButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
+import { BottomNav, Button, Hand, IconButton, MicButton, Screen, Spacer, T, TextButton, Tile, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
 import { listTopics } from "../lib/api";
@@ -64,11 +64,7 @@ export default function Create() {
               style={{ minHeight: 100, borderWidth: 2, borderColor: color.blue, borderRadius: radius.card, paddingTop: 14, paddingBottom: 14, paddingLeft: 16, paddingRight: 64,
                 fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink, backgroundColor: color.white, textAlignVertical: "top" }} />
             {/* 음성 입력: 실제 받아쓰기는 개발 빌드에서 음성 인식 모듈을 붙인다. 지금은 듣는 중 표시만. */}
-            <Pressable accessibilityRole="button" accessibilityLabel={listening ? "말하기 멈추기" : "말로 입력하기"} accessibilityState={{ selected: listening }}
-              onPress={() => setListening(!listening)}
-              style={{ position: "absolute", right: 10, bottom: 12, width: 46, height: 46, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: listening ? color.blue : color.blueSoft }}>
-              <Icon name="mic" size={22} stroke={listening ? color.white : color.blue} />
-            </Pressable>
+            <MicButton on={listening} onPress={() => setListening(!listening)} label="말로 입력하기" size={46} round={radius.pill} style={{ position: "absolute", right: 10, bottom: 12 }} />
           </View>
           {listening ? (
             <View accessibilityRole="text" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.blue, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>
@@ -104,10 +100,9 @@ export default function Create() {
             <T v="smallBold" style={{ marginTop: 6 }}>요즘 많이 받아 보는 주제예요</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {POPULAR.map((p) => (
-                <Pressable key={p} accessibilityRole="button" onPress={() => setText(p)}
-                  style={({ pressed }) => ({ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
+                <Tile key={p} onPress={() => setText(p)} style={{ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, paddingHorizontal: 4 }}>
                   <T v="smallBold" style={{ textAlign: "center" }}>{p}</T>
-                </Pressable>
+                </Tile>
               ))}
             </View>
           </View>

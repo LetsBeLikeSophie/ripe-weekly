@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
-import { Icon } from "../components/Icon";
+import { BottomNav, Button, Chip, divider, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
+import { Dot, Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
 import { color, font, radius, space } from "../theme/tokens";
 import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
@@ -59,7 +59,7 @@ export default function Home() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {trialDays != null ? (
             <Pressable accessibilityRole="link" onPress={() => router.push("/paywall")} style={{ borderWidth: 1.5, borderColor: color.blue, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <T v="micro" style={{ fontFamily: font.bodyBold }}>무료 체험 {trialDays}일 남음</T>
+              <T v="microBold">무료 체험 {trialDays}일 남음</T>
             </Pressable>
           ) : null}
           <Pressable accessibilityRole="link" accessibilityLabel="프로필" onPress={() => router.push("/profile")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
@@ -124,8 +124,8 @@ export default function Home() {
                   return (
                     <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${t?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
                       style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, paddingVertical: 18, paddingRight: 18, paddingLeft: 34, gap: 6 }}>
-                      <View style={{ position: "absolute", left: 16, top: 24, width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} />
-                      <T v="caption" c={color.white} style={{ fontFamily: font.bodyBold, opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
+                      <View style={{ position: "absolute", left: 16, top: 24 }}><Dot size={9} fill="#FFD8A8" /></View>
+                      <T v="captionBold" c={color.white} style={{ opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
                       <Text style={{ fontFamily: font.title, fontSize: 26, lineHeight: 29, color: color.white }}>{r.title}</Text>
                       <T v="micro" c={color.white} style={{ opacity: 0.9 }}>3분이면 다 봐요</T>
                     </Pressable>
@@ -144,14 +144,14 @@ export default function Home() {
                   return (
                     <SwipeRow key={t.id} label={t.title} onDelete={() => router.push({ pathname: "/delete-topic", params: { id: t.id, title: t.title } })}>
                       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/topic/[id]", params: { id: t.id } })}
-                        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14, borderBottomWidth: i < (topics?.length ?? 0) - 1 ? 1 : 0, borderColor: color.divider }}>
+                        style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(i >= (topics?.length ?? 0) - 1)]}>
                         <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} title={t.title} size={42} /></View>
                         <View style={{ flex: 1, gap: running ? 5 : 2 }}>
                           <T v="bodyBold" c={t.enabled ? color.ink : color.text3} style={{ fontSize: 16 }}>{t.title}</T>
                           {running ? (
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                               <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={pct / 100} label="이번 주 리포트 만드는 중" /></View>
-                              <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>만드는 중 {pct}%</T>
+                              <T v="captionBold" c={color.blue}>만드는 중 {pct}%</T>
                             </View>
                           ) : (
                             <T v="caption" c={t.enabled ? color.text3 : color.text4}>{t.enabled ? `${scheduleLabel(t.cron).split(" · ")[0]} · 다음은 ${monthDay(t.next_run_at)}` : "쉬는 중"}</T>

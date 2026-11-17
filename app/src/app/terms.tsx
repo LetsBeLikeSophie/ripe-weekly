@@ -1,9 +1,9 @@
 // S_Terms: 이용약관 · 개인정보 처리방침 (전문은 법무 검토 후 교체. 지금은 요약본)
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Screen, T, TopBar } from "../components/ui";
-import { color, radius } from "../theme/tokens";
+import { Screen, Segmented, T, TopBar } from "../components/ui";
+import { color } from "../theme/tokens";
 import { DOC_VERSION } from "../lib/api";
 
 const DOCS = {
@@ -31,14 +31,8 @@ export default function Terms() {
     <Screen scroll top={
       <View>
         <TopBar title="약관" label="돌아가기" />
-        <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 6, marginTop: 4, backgroundColor: color.muted, borderRadius: radius.pill, padding: 4 }}>
-          {(Object.keys(DOCS) as ("terms" | "privacy")[]).map((k) => (
-            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
-              style={{ flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: tab === k ? color.white : "transparent" }}>
-              <T v="smallBold" c={tab === k ? color.ink : color.text3}>{DOCS[k].label}</T>
-            </Pressable>
-          ))}
-        </View>
+        <Segmented value={tab} onChange={setTab} style={{ marginTop: 4 }}
+          options={(Object.keys(DOCS) as ("terms" | "privacy")[]).map((k) => ({ value: k, label: DOCS[k].label }))} />
       </View>
     } style={{ paddingTop: 16 }}>
       <T v="micro" c={color.text4}>버전 {DOC_VERSION}</T>

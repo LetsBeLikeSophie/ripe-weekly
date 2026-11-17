@@ -1,13 +1,12 @@
 // S_Share: 카카오톡 · 이메일 · 이미지 (카드 이미지를 사진에 저장)
 import { ComponentRef, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, Share, Text, View } from "react-native";
+import { Platform, Share, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { captureRef } from "react-native-view-shot";
 import * as MailComposer from "expo-mail-composer";
 import * as MediaLibrary from "expo-media-library";
 import { Sheet } from "../components/Sheet";
-import { T } from "../components/ui";
-import { Icon } from "../components/Icon";
+import { StatusLine, T, Tile } from "../components/ui";
 import { color, font, radius } from "../theme/tokens";
 import { getReport, getTopic, Report, Topic } from "../lib/api";
 import { md } from "../lib/format";
@@ -50,27 +49,21 @@ export default function ShareSheet() {
   return (
     <Sheet title="공유하기">
       <View ref={shot} collapsable={false} style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, padding: 18, gap: 6 }}>
-          <T v="micro" c={color.white} style={{ fontFamily: font.bodyBold, letterSpacing: 1, opacity: 0.9 }}>RIPE WEEKLY · {t?.title} · {md(r?.created_at)}</T>
+          <T v="microBold" c={color.white} style={{ letterSpacing: 1, opacity: 0.9 }}>RIPE WEEKLY · {t?.title} · {md(r?.created_at)}</T>
           <Text style={{ fontFamily: font.title, fontSize: 28, lineHeight: 32, color: color.white }}>{r?.title}</Text>
           <T v="caption" c={color.white} style={{ opacity: 0.92 }}>{names}</T>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {acts.map((a) => (
-          <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.label}로 공유`} onPress={a.run}
-            style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, minHeight: 84, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, borderRadius: 16, opacity: pressed ? 0.7 : 1 })}>
+          <Tile key={a.id} label={`${a.label}로 공유`} onPress={a.run} style={{ flex: 1, gap: 6, minHeight: 84 }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: a.bg, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ fontFamily: font.bodyBold, fontSize: 14, color: a.fg }}>{a.mark}</Text>
             </View>
-            <T v="caption" style={{ fontFamily: font.bodyBold }}>{a.label}</T>
-          </Pressable>
+            <T v="captionBold">{a.label}</T>
+          </Tile>
         ))}
       </View>
-      {msg ? (
-        <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Icon name="check" size={16} stroke={color.blue} width={2.6} />
-          <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{msg}</T>
-        </View>
-      ) : null}
+      {msg ? <StatusLine text={msg} /> : null}
     </Sheet>
   );
 }

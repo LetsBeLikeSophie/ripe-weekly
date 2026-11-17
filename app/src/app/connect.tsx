@@ -1,10 +1,9 @@
-// B15 안의 시트: 카카오톡·이메일로 알림 받기 연결
+// B15 안의 시트: 카카오톡·이메일로 알림 받기 연결 (시안: 제목 줄에 닫기 없음)
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import Svg, { Path } from "react-native-svg";
 import { Sheet } from "../components/Sheet";
-import { T, TextButton } from "../components/ui";
+import { SocialButton, T, TextButton } from "../components/ui";
 import { color, font, radius, size } from "../theme/tokens";
 import { getProfile, updateProfile } from "../lib/api";
 import { loginWith } from "../lib/auth";
@@ -25,20 +24,20 @@ export default function Connect() {
       await enable(); router.back();
     } finally { setBusy(false); }
   };
-  const fg = kakao ? color.kakaoInk : color.white;
   return (
-    <Sheet title={kakao ? "카카오톡으로 알림 받기" : "이메일로 알림 받기"} footer={
+    <Sheet title={kakao ? "카카오톡으로 알림 받기" : "이메일로 알림 받기"} closeX={false} footer={
       <>
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={confirm}
-          style={({ pressed }) => ({ flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", height: size.button,
-            borderRadius: kakao ? radius.input : radius.pill, backgroundColor: kakao ? color.kakao : color.blue, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
-          {busy ? <ActivityIndicator color={fg} /> : kakao ? (
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill={color.kakaoInk}>
-              <Path d="M12 4C7 4 3 7.1 3 11c0 2.5 1.7 4.7 4.3 5.9L6.5 20l3.6-2.4c.6.1 1.2.1 1.9.1 5 0 9-3.1 9-6.9S17 4 12 4z" />
-            </Svg>
-          ) : null}
-          <Text style={{ fontFamily: font.bodyBold, fontSize: 15, color: fg }}>{kakao ? "카카오 연결하고 동의하기" : "확인 메일 보내기"}</Text>
-        </Pressable>
+        {kakao ? (
+          <SocialButton kind="kakao" label="카카오 연결하고 동의하기" disabled={busy} loading={busy} disabledOpacity={0.6} onPress={confirm} />
+        ) : (
+          // 이메일: 파란 둥근 버튼 (글자 15라 공용 Button(16)과 달라 여기 둔다)
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={confirm}
+            style={({ pressed }) => ({ flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", height: size.button,
+              borderRadius: radius.pill, backgroundColor: color.blue, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
+            {busy ? <ActivityIndicator color={color.white} /> : null}
+            <Text style={{ fontFamily: font.bodyBold, fontSize: 15, color: color.white }}>확인 메일 보내기</Text>
+          </Pressable>
+        )}
         <TextButton label="나중에" c={color.text3} onPress={() => router.back()} />
       </>
     }>

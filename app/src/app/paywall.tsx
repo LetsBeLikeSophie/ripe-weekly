@@ -1,16 +1,16 @@
 // B13 요금제: 월간/연간, 베이직·플러스, 자동 결제 안내, 약관·구매 복원
 import { useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, IconButton, T, Title } from "../components/ui";
+import { B, Button, ChoiceCard, NavBar, Segmented, T, Title } from "../components/ui";
 import { color, font, radius, space } from "../theme/tokens";
 import { purchase, restore } from "../lib/store";
 
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: 32, paddingHorizontal: 6, justifyContent: "center" }}>
-      <T v="micro" c={color.text3} style={{ fontFamily: font.bodyBold, textDecorationLine: "underline" }}>{label}</T>
+      <T v="microBold" c={color.text3} style={{ textDecorationLine: "underline" }}>{label}</T>
     </Pressable>
   );
 }
@@ -37,29 +37,17 @@ export default function Paywall() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <View style={{ paddingHorizontal: 16, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <IconButton name="close" label="닫기" onPress={() => router.back()} />
-        <View accessibilityRole="radiogroup" accessibilityLabel="결제 주기" style={{ flexDirection: "row", backgroundColor: color.muted, borderRadius: radius.pill, padding: 3, marginRight: 6 }}>
-          {[["월간", false], ["연간 · 2달 무료", true]].map(([l, y]) => {
-            const on = Y === y;
-            return (
-              <Pressable key={l as string} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setY(y as boolean)}
-                style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, backgroundColor: on ? color.white : "transparent",
-                  shadowColor: "#000", shadowOpacity: on ? 0.12 : 0, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: on ? 1 : 0 }}>
-                <T v="micro" c={on ? color.ink : color.text3} style={{ fontFamily: font.bodyBold }}>{l as string}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
+      <NavBar icon="close" label="닫기" right={
+        <Segmented size="sm" role="radio" label="결제 주기" value={Y} onChange={setY} style={{ marginRight: 6 }}
+          options={[{ value: false, label: "월간" }, { value: true, label: "연간 · 2달 무료" }]} />
+      } />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 8, paddingBottom: 16, gap: 10 }}>
         <Title color={color.ink} style={{ fontSize: 32, lineHeight: 37, marginBottom: 4 }}>{"체험 끝나면\n이걸로 계속 받아요"}</Title>
         <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
           {list.map((p) => {
             const on = plan === p.id;
             return (
-              <Pressable key={p.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPlan(p.id)}
-                style={{ gap: 8, paddingHorizontal: 18, paddingVertical: 16, borderRadius: radius.cardLg, borderWidth: 2, borderColor: on ? color.blue : color.line, backgroundColor: on ? color.blue : color.white }}>
+              <ChoiceCard key={p.id} on={on} onPress={() => setPlan(p.id)} style={{ gap: 8, paddingHorizontal: 18, paddingVertical: 16, borderRadius: radius.cardLg }}>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Text style={{ fontFamily: font.title, fontSize: 22, lineHeight: 28, color: on ? color.white : color.ink }}>{p.name}</Text>
@@ -73,7 +61,7 @@ export default function Paywall() {
                 <View style={{ gap: 3 }}>
                   {p.feats.map((f) => <T key={f} v="small" c={on ? color.white : color.ink}>· {f}</T>)}
                 </View>
-              </Pressable>
+              </ChoiceCard>
             );
           })}
         </View>
@@ -85,7 +73,7 @@ export default function Paywall() {
         ) : (
           <View style={{ flexDirection: "row" }}><Button label={`${cur.name} 시작하기`} loading={busy} onPress={buy} /></View>
         )}
-        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}>7일 무료 체험이 끝나면 <Text style={{ fontFamily: font.bodyBold, color: color.ink }}>{renew}</Text> 자동 결제돼요.{"\n"}결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요.</T>
+        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}>7일 무료 체험이 끝나면 <B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요.</T>
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
           <FooterLink label="이용약관" onPress={() => router.push({ pathname: "/terms", params: { tab: "terms" } })} />
           <FooterLink label="개인정보 처리방침" onPress={() => router.push({ pathname: "/terms", params: { tab: "privacy" } })} />
