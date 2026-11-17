@@ -1,20 +1,17 @@
 // B07 리포트 탭 (없으면 S_Empty, 연결이 끊기면 S_Offline 알림)
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, StageTag, T, Title } from "../components/ui";
+import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
 import { color, font, radius, space } from "../theme/tokens";
 import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
 import { monthDay, scheduleLabel } from "../lib/format";
+import { supabase } from "../lib/supabase";
 
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "릴스·숏폼"];
-const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
-const weekLabel = (d = new Date()) => `${d.getMonth() + 1}월 ${NTH[Math.ceil(d.getDate() / 7) - 1]} 주`;
-// 단계 배지는 겹치지 않게 3개까지
-const stagesOf = (r: Report) => [...new Set((r.payload?.items ?? []).map((it) => it.stage).filter(Boolean))].slice(0, 3);
 
 export default function Home() {
   const inset = useSafeAreaInsets();
@@ -23,6 +20,16 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [initial, setInitial] = useState<string | null>(null);
+
+  // 프로필 동그라미: 이름이 있으면 첫 글자, 없으면 반짝 아이콘
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const m = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const name = [m.name, m.full_name, m.nickname, m.user_name, m.preferred_username].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+      setInitial(name ? Array.from(name.trim())[0] : null);
+    }).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,14 +64,14 @@ export default function Home() {
           ) : null}
           <Pressable accessibilityRole="link" accessibilityLabel="프로필" onPress={() => router.push("/profile")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="sparkle" size={16} stroke={color.white} />
+              {initial ? <Text style={{ fontFamily: font.title, fontSize: 16, color: color.white }}>{initial}</Text> : <Icon name="sparkle" size={16} stroke={color.white} />}
             </View>
           </Pressable>
         </View>
       </View>
 
       {offline ? (
-        <View accessibilityRole="alert" style={{ marginHorizontal: space.screenX, marginTop: 6, backgroundColor: color.ink, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View accessibilityRole="alert" style={{ marginHorizontal: space.screenX, marginTop: 14, backgroundColor: color.ink, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Icon name="wifiOff" size={18} stroke={color.white} />
           <T v="small" c={color.white} style={{ flex: 1 }} lines={1}>인터넷이 끊겼어요</T>
           <Pressable accessibilityRole="button" accessibilityLabel="다시 연결" onPress={load} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}>
@@ -75,7 +82,23 @@ export default function Home() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 10, paddingBottom: 16, gap: 22, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={color.blue} />}>
-        {topics && topics.length === 0 && !offline ? (
+        {offline ? (
+          // ---- 연결 끊김 (S_Offline): 이미 받아 둔 리포트만 ----
+          <View style={{ gap: 10, paddingTop: 8 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: font.hand, fontSize: 22, lineHeight: 24, color: color.blue }}>받아 둔 리포트</Text>
+            {reports.filter((r) => r.status === "succeeded").map((r) => {
+              const t = topics?.find((x) => x.id === r.topic_id);
+              return (
+                <Pressable key={r.id} accessibilityRole="link" onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
+                  style={{ backgroundColor: color.white, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16, gap: 4 }}>
+                  <T v="micro" c={color.text4}>{t?.title ? `${t.title} · ` : ""}{monthDay(r.finished_at ?? r.created_at)}</T>
+                  <T v="bodyBold" style={{ fontSize: 16 }}>{r.title}</T>
+                </Pressable>
+              );
+            })}
+            <T v="caption" c={color.text4}>새 리포트 만들기, 물어보기, 설정 바꾸기는 연결되면 다시 할 수 있어요.</T>
+          </View>
+        ) : topics && topics.length === 0 ? (
           // ---- 아직 없음 (S_Empty) ----
           <View style={{ gap: 16, paddingTop: 8 }}>
             <Title>{"아직 받는\n리포트가 없어요."}</Title>
@@ -90,49 +113,26 @@ export default function Home() {
           </View>
         ) : (
           <>
-            {/* 이번 주: 만들기 화면과 같은 손글씨 + 큰 제목, 가장 최근 리포트를 크게 */}
-            {topics ? <View style={{ gap: 6 }}>
-              <Hand lg>{weekLabel()}</Hand>
-              <Title size="h1" color={color.ink}>{unread.length ? `새 리포트\n${unread.length}개 도착` : anyRunning ? "새 리포트\n만드는 중" : "이번 주 건\n다 읽었어요"}</Title>
-            </View> : null}
-            {(() => {
-              const f = unread[0] ?? reports.find((r) => r.status === "succeeded");
-              if (!f) return null;
-              const t = topics?.find((x) => x.id === f.topic_id);
-              const fresh = !f.is_read;
-              const fg = fresh ? color.white : color.ink;
-              return (
-                <View style={{ gap: 10 }}>
-                  <Pressable accessibilityRole="link" accessibilityLabel={`${fresh ? "안 읽음. " : ""}${t?.title}. ${f.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: f.id } })}
-                    style={{ backgroundColor: fresh ? color.blue : color.white, borderRadius: radius.cardLg, padding: 20, gap: 12, borderWidth: fresh ? 0 : 2, borderColor: color.blue }}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      {fresh ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} /> : null}
-                      <T v="caption" c={fg} style={{ fontFamily: font.bodyBold, opacity: 0.92, flex: 1 }} lines={1}>{t?.title} · {monthDay(f.finished_at ?? f.created_at)}</T>
-                    </View>
-                    <Text numberOfLines={3} style={{ fontFamily: font.title, fontSize: 26, lineHeight: 30, color: fresh ? color.white : color.blue }}>{f.title ?? f.payload?.headline}</Text>
-                    {stagesOf(f).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{stagesOf(f).map((st) => <StageTag key={st} stage={st} />)}</View> : null}
-                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                      <T v="micro" c={fg} style={{ opacity: 0.9 }}>{fresh ? "3분이면 다 봐요" : "다시 보기"}</T>
-                      <Icon name="chevronRight" size={18} stroke={fresh ? color.white : color.blue} />
-                    </View>
-                  </Pressable>
-                  {unread.slice(1).map((r) => {
-                    const tt = topics?.find((x) => x.id === r.topic_id);
-                    return (
-                      <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${tt?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
-                        style={{ backgroundColor: color.white, borderRadius: radius.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
-                        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: color.blue }} />
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <T v="caption" c={color.text3} lines={1}>{tt?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
-                          <T v="bodyBold" lines={2}>{r.title ?? r.payload?.headline}</T>
-                        </View>
-                        <Icon name="chevronRight" size={18} stroke={color.text4} />
-                      </Pressable>
-                    );
-                  })}
+            {unread.length ? (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+                  <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 28 }}>안 읽은 리포트</Text>
+                  <T v="bodyBold" c={color.blue}>{unread.length}</T>
                 </View>
-              );
-            })()}
+                {unread.map((r) => {
+                  const t = topics?.find((x) => x.id === r.topic_id);
+                  return (
+                    <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${t?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
+                      style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, paddingVertical: 18, paddingRight: 18, paddingLeft: 34, gap: 6 }}>
+                      <View style={{ position: "absolute", left: 16, top: 24, width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} />
+                      <T v="caption" c={color.white} style={{ fontFamily: font.bodyBold, opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
+                      <Text style={{ fontFamily: font.title, fontSize: 26, lineHeight: 29, color: color.white }}>{r.title}</Text>
+                      <T v="micro" c={color.white} style={{ opacity: 0.9 }}>3분이면 다 봐요</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
 
             <View style={{ gap: 10 }}>
               <T v="bodyBold" c={color.text3}>내 리포트</T>

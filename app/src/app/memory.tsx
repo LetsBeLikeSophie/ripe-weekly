@@ -12,18 +12,18 @@ export default function MemoryScreen() {
   const load = useCallback(() => { listMemories().then(setList); }, []);
   useFocusEffect(load);
   return (
-    <Screen scroll top={<TopBar title="기억하는 내 상황" label="프로필로" />}
+    <Screen scroll style={{ gap: 12, paddingTop: 8 }} top={<TopBar title="기억하는 내 상황" label="프로필로" />}
       footer={list?.length ? <TextButton label="전부 지우기" c={color.red} onPress={async () => { await deleteMemory(); load(); }} /> : undefined}>
-      <T c={color.text3}>물어보기에서 말씀하신 내용 중 리포트를 맞추는 데 쓰는 것들이에요.</T>
-      <View style={{ marginTop: 16, backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16 }}>
-        {list && !list.length ? <T c={color.text4} style={{ paddingVertical: 18 }}>기억하는 내용이 없어요.</T> : null}
-        {(list ?? []).map((m, i) => (
-          <View key={m.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 60, borderBottomWidth: i < list!.length - 1 ? 1 : 0, borderColor: color.divider }}>
-            <View style={{ flex: 1, gap: 2, paddingVertical: 10 }}>
-              <T v="bodyBold">{m.text}</T>
-              <T v="caption" c={color.text4}>{md(m.created_at)}{m.source ? ` · ${m.source}` : ""}</T>
+      <T v="small" c={color.text3}>물어보기에서 말씀하신 내용 중 리포트를 맞추는 데 쓰는 것들이에요.</T>
+      <View style={{ gap: 12 }}>
+        {list && !list.length ? <T v="small" c={color.text4} style={{ textAlign: "center", paddingVertical: 24 }}>기억하는 내용이 없어요.</T> : null}
+        {(list ?? []).map((m) => (
+          <View key={m.id} style={{ backgroundColor: color.white, borderRadius: radius.card, paddingVertical: 12, paddingLeft: 16, paddingRight: 8, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="bodyBold" style={{ lineHeight: 21 }}>{m.text}</T>
+              <T v="micro" c={color.text4}>{md(m.created_at)}{m.source ? ` · ${m.source}` : ""}</T>
             </View>
-            <IconButton name="trash" label={`${m.text} 지우기`} iconColor={color.text3} onPress={async () => { await deleteMemory(m.id); load(); }} />
+            <IconButton name="trash" label={`${m.text} 지우기`} iconColor={color.text4} onPress={async () => { await deleteMemory(m.id); load(); }} />
           </View>
         ))}
       </View>

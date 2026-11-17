@@ -69,7 +69,7 @@ export async function saveConsents(kinds: { kind: string; agreed: boolean }[]) {
 }
 
 // ---------- 리포트 설정 ----------
-export type CreateResult = { clarify?: { question: string; options: string[] }; topic?: Pick<Topic, "id" | "title" | "icon" | "summary_tags" | "cron">; error?: string; code?: string };
+export type CreateResult = { clarify?: { question: string; options: string[]; hints?: string[] }; topic?: Pick<Topic, "id" | "title" | "icon" | "summary_tags" | "cron">; error?: string; code?: string };
 export async function createTopic(request: string, clarification_answer?: string): Promise<CreateResult> {
   await ensureSession();
   const { data, error } = await supabase.functions.invoke("ripe-create", { body: { request, clarification_answer } });

@@ -7,6 +7,7 @@ import * as MailComposer from "expo-mail-composer";
 import * as MediaLibrary from "expo-media-library";
 import { Sheet } from "../components/Sheet";
 import { T } from "../components/ui";
+import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
 import { getReport, getTopic, Report, Topic } from "../lib/api";
 import { md } from "../lib/format";
@@ -48,15 +49,15 @@ export default function ShareSheet() {
 
   return (
     <Sheet title="공유하기">
-      <View ref={shot} collapsable={false} style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, padding: 20, gap: 8 }}>
+      <View ref={shot} collapsable={false} style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, padding: 18, gap: 6 }}>
           <T v="micro" c={color.white} style={{ fontFamily: font.bodyBold, letterSpacing: 1, opacity: 0.9 }}>RIPE WEEKLY · {t?.title} · {md(r?.created_at)}</T>
           <Text style={{ fontFamily: font.title, fontSize: 28, lineHeight: 32, color: color.white }}>{r?.title}</Text>
-          <T v="caption" c={color.white} style={{ opacity: 0.9 }}>{names}</T>
+          <T v="caption" c={color.white} style={{ opacity: 0.92 }}>{names}</T>
       </View>
-      <View style={{ flexDirection: "row", gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: 8 }}>
         {acts.map((a) => (
           <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={`${a.label}로 공유`} onPress={a.run}
-            style={{ flex: 1, alignItems: "center", gap: 8, paddingVertical: 14, backgroundColor: color.white, borderRadius: 16 }}>
+            style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", gap: 6, minHeight: 84, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, borderRadius: 16, opacity: pressed ? 0.7 : 1 })}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: a.bg, alignItems: "center", justifyContent: "center" }}>
               <Text style={{ fontFamily: font.bodyBold, fontSize: 14, color: a.fg }}>{a.mark}</Text>
             </View>
@@ -64,7 +65,12 @@ export default function ShareSheet() {
           </Pressable>
         ))}
       </View>
-      {msg ? <T v="caption" c={color.blue} style={{ textAlign: "center" }} >{msg}</T> : null}
+      {msg ? (
+        <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Icon name="check" size={16} stroke={color.blue} width={2.6} />
+          <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{msg}</T>
+        </View>
+      ) : null}
     </Sheet>
   );
 }

@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { BottomNav, Button, Chip, Hand, IconButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
+import { BottomNav, Button, Hand, IconButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
-import { createTopic, listTopics } from "../lib/api";
+import { listTopics } from "../lib/api";
 import { supabase } from "../lib/supabase";
 
 const EXAMPLES = [
@@ -34,20 +34,16 @@ export default function Create() {
     supabase.auth.getSession().then(({ data }) => { if (data.session) listTopics().then((t) => setHasTopics(t.length > 0)).catch(() => {}); });
   }, []);
 
-  const submit = async () => {
+  // 누르면 바로 '만드는 중' 화면으로 간다 (설정 만들기·질문 하나는 그 화면에서)
+  const submit = () => {
     if (!text.trim()) return;
-    setBusy(true); setErr(null);
-    const res = await createTopic(text.trim());
-    setBusy(false);
-    if (res.code === "limit") return router.push("/limit");
-    if (res.error) return setErr(res.error);
-    if (res.clarify) return router.push({ pathname: "/clarify", params: { request: text.trim(), question: res.clarify.question, options: JSON.stringify(res.clarify.options) } });
-    if (res.topic) router.replace({ pathname: "/generating", params: { topicId: res.topic.id, first: hasTopics ? "0" : "1" } });
+    setErr(null);
+    router.push({ pathname: "/generating", params: { request: text.trim(), first: hasTopics ? "0" : "1" } });
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <Screen scroll footer={
+      <Screen scroll style={{ gap: 20 }} footer={
         <>
           <View style={{ flexDirection: "row" }}><Button label={hasTopics ? "리포트 만들기" : "첫 리포트 받아 보기"} onPress={submit} loading={busy} disabled={!text.trim()} /></View>
           {!hasTopics ? <T v="caption" c={color.text3} style={{ textAlign: "center" }}>무료로 1번 받아 볼 수 있어요</T> : null}
@@ -70,12 +66,15 @@ export default function Create() {
             {/* 음성 입력: 실제 받아쓰기는 개발 빌드에서 음성 인식 모듈을 붙인다. 지금은 듣는 중 표시만. */}
             <Pressable accessibilityRole="button" accessibilityLabel={listening ? "말하기 멈추기" : "말로 입력하기"} accessibilityState={{ selected: listening }}
               onPress={() => setListening(!listening)}
-              style={{ position: "absolute", right: 10, bottom: 10, width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: listening ? color.blue : color.blueSoft }}>
+              style={{ position: "absolute", right: 10, bottom: 12, width: 46, height: 46, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: listening ? color.blue : color.blueSoft }}>
               <Icon name="mic" size={22} stroke={listening ? color.white : color.blue} />
             </Pressable>
           </View>
           {listening ? (
             <View accessibilityRole="text" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.blue, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 22 }}>
+                {[0.55, 0.9, 1, 0.75, 0.5].map((h, i) => <View key={i} style={{ width: 4, height: `${h * 100}%`, borderRadius: 2, backgroundColor: color.white }} />)}
+              </View>
               <T v="smallBold" c={color.white}>듣고 있어요… 편하게 말해 주세요</T>
             </View>
           ) : null}
@@ -104,7 +103,12 @@ export default function Create() {
             </View>
             <T v="smallBold" style={{ marginTop: 6 }}>요즘 많이 받아 보는 주제예요</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {POPULAR.map((p) => <Chip key={p} label={p} onPress={() => setText(p)} />)}
+              {POPULAR.map((p) => (
+                <Pressable key={p} accessibilityRole="button" onPress={() => setText(p)}
+                  style={({ pressed }) => ({ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: color.line, backgroundColor: color.white, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, opacity: pressed ? 0.7 : 1 })}>
+                  <T v="smallBold" style={{ textAlign: "center" }}>{p}</T>
+                </Pressable>
+              ))}
             </View>
           </View>
         )}

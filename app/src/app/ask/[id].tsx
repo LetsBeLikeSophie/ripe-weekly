@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Card, Chip, IconButton, T } from "../../components/ui";
+import { Hand, IconButton, T } from "../../components/ui";
 import { Icon } from "../../components/Icon";
-import { color, font, radius, space } from "../../theme/tokens";
+import { color, font, radius } from "../../theme/tokens";
 import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
 import { monthDay } from "../../lib/format";
 
@@ -27,6 +27,7 @@ export default function Ask() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [sugg, setSugg] = useState<string[]>([]);
+  const [listening, setListening] = useState(false); // 음성 입력은 아직 표시만 (create.tsx 와 같음)
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => { getReport(id).then(setR); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
@@ -51,23 +52,23 @@ export default function Ask() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, minHeight: 56 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8, borderBottomWidth: 1, borderColor: color.line }}>
         <IconButton name="back" label="리포트로" onPress={() => router.back()} />
         <View style={{ flex: 1 }}>
           <T v="bodyBold" lines={1}>{subject} 리포트에 물어보기</T>
-          <T v="caption" c={out ? color.red : color.blue} style={{ fontFamily: font.bodyBold }}>{left ? `이번 달 ${left.remaining}번 남았어요` : " "}</T>
+          <T v="micro" c={out ? color.red : color.text4}>{left ? `이번 달 ${left.remaining}번 남았어요` : " "}</T>
         </View>
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: space.screenX, paddingVertical: 12, gap: 14 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 18, gap: 12 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
         {msgs.map((m) => m.role === "user" ? (
-          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "84%", backgroundColor: color.blue, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 12 }}>
+          <View key={m.id} style={{ alignSelf: "flex-end", maxWidth: "78%", backgroundColor: color.blue, borderRadius: 18, borderBottomRightRadius: 4, paddingHorizontal: 14, paddingVertical: 12 }}>
             <T c={color.white}>{m.content}</T>
           </View>
         ) : (
-          <View key={m.id} style={{ alignSelf: "stretch", gap: 6 }}>
-            <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>Ripe</T>
-            <View style={{ backgroundColor: color.white, borderRadius: 20, borderTopLeftRadius: 6, padding: 16, gap: 8 }}>
+          <View key={m.id} style={{ alignSelf: "flex-start", maxWidth: "86%", gap: 8 }}>
+            <Hand style={{ fontSize: 22, lineHeight: 24 }}>Ripe</Hand>
+            <View style={{ backgroundColor: color.white, borderRadius: 18, borderBottomLeftRadius: 4, padding: 14, gap: 8 }}>
               <Rich text={m.content} c={color.ink} />
               {m.sources?.length ? m.sources.map((s) => (
                 <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
@@ -77,33 +78,51 @@ export default function Ask() {
             </View>
           </View>
         ))}
-        {busy ? <T v="caption" c={color.text4}>Ripe가 더 찾아보고 있어요…</T> : null}
+        {busy ? (
+          <View accessibilityLabel="답변 작성 중" style={{ alignSelf: "flex-start", flexDirection: "row", gap: 4, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: color.white, borderRadius: radius.pill }}>
+            {[1, 0.6, 0.3].map((o, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: color.blue, opacity: o }} />)}
+          </View>
+        ) : null}
         {out ? (
-          <Card tone="soft" style={{ gap: 6 }}>
-            <T v="bodyBold">이번 달 물어보기를 다 썼어요</T>
-            <T v="small" c={color.text3}>{monthDay(left?.resets_at)}에 {left?.limit}번이 다시 채워져요. 플러스는 한 달에 30번까지 물어볼 수 있어요.</T>
-            <View style={{ flexDirection: "row", marginTop: 6 }}><Button label="요금제 보기" small onPress={() => router.push({ pathname: "/paywall", params: { plan: "plus" } })} /></View>
-          </Card>
+          <View style={{ marginTop: 8, backgroundColor: color.blueSoft, borderRadius: radius.card, padding: 16, gap: 10 }}>
+            <T v="bodyBold" style={{ fontSize: 16 }}>이번 달 물어보기를 다 썼어요</T>
+            <T v="small" c={color.text2}>{monthDay(left?.resets_at)}에 {left?.limit}번이 다시 채워져요. 플러스는 한 달에 30번까지 물어볼 수 있어요.</T>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/paywall", params: { plan: "plus" } })}
+              style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.blue, opacity: pressed ? 0.85 : 1 })}>
+              <T v="smallBold" c={color.white}>요금제 보기</T>
+            </Pressable>
+          </View>
         ) : null}
       </ScrollView>
 
-      {!out ? (
-        <View style={{ paddingHorizontal: space.screenX, paddingBottom: Math.max(inset.bottom, 12) + 4, gap: 10 }}>
-          {sugg.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {sugg.map((s) => <Chip key={s} label={s} onPress={() => send(s)} />)}
-            </ScrollView>
-          ) : null}
-          <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
-            <TextInput accessibilityLabel="질문 입력" value={q} onChangeText={setQ} placeholder="궁금한 걸 물어보세요" placeholderTextColor={color.text4} multiline
-              style={{ flex: 1, minHeight: 52, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
+      <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: Math.max(inset.bottom, 12) + 4, gap: 10, borderTopWidth: 1, borderColor: color.line }}>
+        {!out && sugg.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {sugg.map((s) => (
+              <Pressable key={s} accessibilityRole="button" onPress={() => send(s)}
+                style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.blueLine, backgroundColor: color.white, opacity: pressed ? 0.7 : 1 })}>
+                <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{s}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+        <View accessibilityState={{ disabled: out }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-end", opacity: out ? 0.45 : 1 }}>
+          <TextInput accessibilityLabel={out ? "질문 입력 (사용 불가)" : "질문 입력"} value={q} onChangeText={setQ} editable={!out}
+            placeholder={out ? `${monthDay(left?.resets_at)}에 다시 물어볼 수 있어요` : "궁금한 걸 물어보세요"} placeholderTextColor={color.text4} multiline
+            style={{ flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={listening ? "말하기 멈추기" : "말로 물어보기"} accessibilityState={{ selected: listening, disabled: out }} disabled={out}
+            onPress={() => setListening(!listening)}
+            style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: listening ? color.blue : color.blueSoft, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="mic" size={22} stroke={listening ? color.white : color.blue} />
+          </Pressable>
+          {!out ? (
             <Pressable accessibilityRole="button" accessibilityLabel="보내기" disabled={!q.trim() || busy} onPress={() => send(q)}
-              style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: q.trim() && !busy ? color.blue : color.blueLine, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="send" size={22} stroke={color.white} />
+              style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: q.trim() && !busy ? color.blue : color.blueLine, alignItems: "center", justifyContent: "center" }}>
+              <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="send" size={20} stroke={color.white} /></View>
             </Pressable>
-          </View>
+          ) : null}
         </View>
-      ) : null}
+      </View>
     </KeyboardAvoidingView>
   );
 }

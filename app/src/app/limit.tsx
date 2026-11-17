@@ -27,12 +27,12 @@ export default function Limit() {
           const on = pick === o.id;
           return (
             <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPick(o.id)}
-              style={{ gap: 4, padding: 16, paddingVertical: 14, borderRadius: 18, borderWidth: 2, borderColor: on ? color.blue : color.line, backgroundColor: on ? color.blueSoft : color.white }}>
+              style={{ gap: 4, padding: 16, paddingVertical: 14, borderRadius: 18, borderWidth: 2, borderColor: on ? color.blue : color.line, backgroundColor: on ? color.blue : color.white }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-                <T v="bodyBold" style={{ fontSize: 16 }}>{o.title}</T>
-                <T v="caption" style={{ fontFamily: font.bodyBold }}>{o.side}</T>
+                <T v="bodyBold" c={on ? color.white : color.ink} style={{ fontSize: 16 }}>{o.title}</T>
+                <T v="caption" c={on ? color.white : color.ink} style={{ fontFamily: font.bodyBold }}>{o.side}</T>
               </View>
-              <T v="caption" c={color.text3}>{o.desc}</T>
+              <T v="caption" c={on ? color.white : color.ink} style={{ opacity: 0.88, lineHeight: 19 }}>{o.desc}</T>
             </Pressable>
           );
         })}

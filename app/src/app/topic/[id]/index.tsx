@@ -38,25 +38,29 @@ export default function Archive() {
           <T v="smallBold" c={color.blue}>설정</T>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 10, paddingBottom: inset.bottom + 24, gap: 18 }}>
-        <View style={{ gap: 4 }}>
-          <Title>{topic?.title ?? ""}</Title>
-          <T v="small" c={color.text3}>{topic ? `${scheduleLabel(topic.cron)} · 지금까지 ${reports.length}번 받았어요` : ""}</T>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 0, paddingBottom: inset.bottom + 24, gap: 16 }}>
+        <View style={{ gap: 2 }}>
+          <Title style={{ fontSize: 34, lineHeight: 40 }}>{topic?.title ?? ""}</Title>
+          <T v="caption" c={color.text4}>{topic ? `${scheduleLabel(topic.cron)} · 지금까지 ${reports.length}번 받았어요` : ""}</T>
         </View>
         <View accessibilityRole="list">
           {reports.map((r, i) => {
             const isNew = r.status === "succeeded" && !r.is_read;
             return (
               <View key={r.id} style={{ flexDirection: "row", gap: 14 }}>
-                <View style={{ alignItems: "center", width: 20 }}>
-                  <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 20, backgroundColor: isNew ? color.blue : color.blueLine, borderWidth: isNew ? 4 : 0, borderColor: color.barIdle }} />
+                <View style={{ alignItems: "center", width: 14 }}>
+                  {isNew ? (
+                    <View style={{ width: 20, height: 20, borderRadius: 10, marginTop: 16, marginBottom: -4, backgroundColor: color.barIdle, alignItems: "center", justifyContent: "center" }}>
+                      <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color.blue }} />
+                    </View>
+                  ) : <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 20, backgroundColor: color.blueLine }} />}
                   <View style={{ width: 2, flexGrow: 1, backgroundColor: i < reports.length - 1 ? color.barIdle : "transparent" }} />
                 </View>
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
                   style={{ flex: 1, gap: 3, backgroundColor: color.white, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10, borderWidth: isNew ? 2 : 0, borderColor: color.blue }}>
-                  <T v="caption" c={color.text3}>{monthDay(r.created_at)}{isNew ? <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>  안 읽음</Text> : null}</T>
-                  <T v="bodyBold" style={{ fontSize: 17 }}>{r.status === "failed" ? "이번 회차는 못 만들었어요" : r.title}</T>
-                  <T v="caption" c={color.text4}>{meta(r, i)}</T>
+                  <T v="micro" c={color.text4} style={{ fontFamily: font.bodyBold }}>{monthDay(r.created_at)}{isNew ? <Text style={{ color: "#E2621B" }}>  새로 왔어요</Text> : null}</T>
+                  <T v="bodyBold" style={{ fontSize: 16, lineHeight: 22 }}>{r.status === "failed" ? "이번 회차는 못 만들었어요" : r.title}</T>
+                  <T v="micro" c={color.text3}>{meta(r, i)}</T>
                 </Pressable>
               </View>
             );

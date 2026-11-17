@@ -1,10 +1,10 @@
 // B15 프로필: 요금제, 언어, 알림 받을 곳, 선택 동의, 데이터·약관, 로그아웃·탈퇴
-import { useCallback, useState } from "react";
+import { ReactNode, useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CheckCircle, IconButton, InfoRows, LinkRows, T } from "../components/ui";
-import { Switch } from "../components/Switch";
+import Svg, { Path } from "react-native-svg";
+import { CheckCircle, IconButton, T } from "../components/ui";
 import { color, font, radius, space } from "../theme/tokens";
 import { getConsents, getProfile, Profile, saveConsents, signOut, updateProfile } from "../lib/api";
 import { supabase } from "../lib/supabase";
@@ -17,6 +17,35 @@ const OPT = [
   { id: "remember_context", title: "내 상황 기억하기", off: "새 리포트마다 다시 물어봐요" },
   { id: "aggregate_quality", title: "이름 없이 통계에 보태기", off: "통계에서 빠져요" },
 ];
+
+// 목업 값: 흰 묶음 radius 16, 줄 52, 소제목 13 굵게 회색
+const box = { backgroundColor: color.white, borderRadius: 16, paddingHorizontal: 16 } as const;
+const line = (last: boolean) => ({ borderBottomWidth: last ? 0 : 1, borderColor: color.divider });
+function Head({ children }: { children: ReactNode }) {
+  return <Text accessibilityRole="header" style={{ fontFamily: font.bodyBold, fontSize: 13, lineHeight: 19, color: color.text4 }}>{children}</Text>;
+}
+function Rows({ rows }: { rows: { label: string; value?: string; onPress: () => void }[] }) {
+  return (
+    <View style={box}>
+      {rows.map((r, i) => (
+        <Pressable key={r.label} accessibilityRole="link" onPress={r.onPress}
+          style={({ pressed }) => [{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 52, opacity: pressed ? 0.6 : 1 }, line(i === rows.length - 1)]}>
+          <T v="bodyBold">{r.label}</T>
+          {r.value ? <T v="caption" c={color.text3}>{r.value}</T> : null}
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+// 목업 스위치: 48×28, 손잡이 22
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={() => onChange(!on)} hitSlop={10}
+      style={{ width: 48, height: 28, borderRadius: radius.pill, padding: 3, flexDirection: "row", flexShrink: 0, justifyContent: on ? "flex-end" : "flex-start", backgroundColor: on ? color.blue : "#D5D5CE" }}>
+      <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color.white, shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }} />
+    </Pressable>
+  );
+}
 
 export default function ProfileScreen() {
   const inset = useSafeAreaInsets();
@@ -45,71 +74,89 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <View style={{ paddingHorizontal: 16, minHeight: 52, justifyContent: "center" }}>
-        <IconButton name="close" label="닫기" onPress={() => router.back()} />
+      <View style={{ paddingHorizontal: 16, paddingBottom: 4, minHeight: 52, justifyContent: "center" }}>
+        <IconButton name="back" label="닫기" onPress={() => router.back()} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: inset.bottom + 30, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: inset.bottom + 28, gap: 18 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontFamily: font.title, fontSize: 24, color: color.white }}>{(who.name || "R").slice(0, 1)}</Text>
           </View>
-          <View style={{ gap: 2 }}>
+          <View>
             <Text style={{ fontFamily: font.title, fontSize: 24, color: color.ink }}>{who.name ? `${who.name}님` : "반가워요"}</Text>
             <T v="caption" c={color.text4}>{who.provider ? `${who.provider}로 로그인` : "로그인 전"}{p?.country ? ` · ${p.country === "KR" ? "한국" : p.country}` : ""}</T>
           </View>
         </View>
 
-        <InfoRows rows={[
-          { k: "요금제", v: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push("/paywall") },
-          { k: "언어", v: LANG[p?.language ?? "ko"] ?? p?.language, onPress: () => router.push("/language") },
+        <Rows rows={[
+          { label: "요금제", value: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push("/paywall") },
+          { label: "언어", value: LANG[p?.language ?? "ko"] ?? p?.language, onPress: () => router.push("/language") },
         ]} />
 
         <View style={{ gap: 8 }}>
-          <T v="bodyBold" c={color.text3}>새 리포트 알림 받을 곳</T>
-          <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16 }}>
+          <Head>새 리포트 알림 받을 곳</Head>
+          <View style={box}>
             {CH.map((c, i) => {
               const on = !!p?.channels.includes(c.id);
+              const notLinked = c.id !== "app" && !(c.id === "kakao" ? who.kakao : who.email);
               return (
-                <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${c.name}로 알림 받기`} onPress={() => toggleCh(c.id, !on)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderBottomWidth: i < CH.length - 1 ? 1 : 0, borderColor: color.divider }}>
+                <View key={c.id} style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 }, line(i === CH.length - 1)]}>
                   <T v="bodyBold" style={{ flex: 1 }}>{c.name}</T>
-                  {c.id !== "app" && !(c.id === "kakao" ? who.kakao : who.email) ? <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>연결</T> : <CheckCircle on={on} size={32} />}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-            <T v="bodyBold" c={color.text3}>리포트를 더 정확하게 (선택)</T>
-            <T v="caption" c={color.text4}>광고엔 안 써요</T>
-          </View>
-          <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16 }}>
-            {OPT.map((o, i) => {
-              const on = !!cons[o.id];
-              return (
-                <View key={o.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, borderBottomWidth: i < OPT.length - 1 ? 1 : 0, borderColor: color.divider }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T v="bodyBold">{o.title}</T>
-                    <T v="caption" c={color.text4}>끄면 · {o.off}</T>
-                  </View>
-                  <Switch on={on} onChange={(v) => toggleOpt(o.id, v)} label={o.title} />
+                  {notLinked ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${c.name} 연결`} onPress={() => router.push({ pathname: "/connect", params: { ch: c.id } })} hitSlop={4}
+                      style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.blue, backgroundColor: color.white, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+                      <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>연결</T>
+                    </Pressable>
+                  ) : (
+                    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${c.name}로 알림 받기`} onPress={() => toggleCh(c.id, !on)} hitSlop={6}>
+                      <CheckCircle on={on} size={32} />
+                    </Pressable>
+                  )}
                 </View>
               );
             })}
           </View>
         </View>
 
-        <LinkRows rows={[
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Head>리포트를 더 정확하게 (선택)</Head>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#1F3A72" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                <Path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" />
+              </Svg>
+              <T v="micro" c="#1F3A72">광고엔 안 써요</T>
+            </View>
+          </View>
+          <View style={box}>
+            {OPT.map((o, i) => {
+              const on = !!cons[o.id];
+              return (
+                <View key={o.id} style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62 }, line(i === OPT.length - 1)]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T v="bodyBold">{o.title}</T>
+                    <T v="micro" c={color.text4}>끄면 · {o.off}</T>
+                  </View>
+                  <Toggle on={on} onChange={(v) => toggleOpt(o.id, v)} label={o.title} />
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        <Rows rows={[
           { label: "기억하는 내 상황 보기·지우기", onPress: () => router.push("/memory") },
           { label: "내 데이터 보기·내려받기", onPress: () => router.push("/my-data") },
           { label: "약관·개인정보 처리방침", onPress: () => router.push("/terms") },
         ]} />
-        <LinkRows rows={[
-          { label: "로그아웃", onPress: async () => { await signOut(); router.dismissAll(); router.replace("/welcome"); } },
-          { label: "탈퇴하기", danger: true, onPress: () => router.push("/withdraw") },
-        ]} />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4 }}>
+          <Pressable accessibilityRole="button" onPress={async () => { await signOut(); router.dismissAll(); router.replace("/welcome"); }} style={{ minHeight: 44, justifyContent: "center" }}>
+            <T v="small" c={color.text3}>로그아웃</T>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push("/withdraw")} style={{ minHeight: 44, justifyContent: "center" }}>
+            <T v="small" c={color.red}>탈퇴하기</T>
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );
