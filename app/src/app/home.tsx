@@ -29,6 +29,13 @@ export default function Home() {
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // 만드는 중인 리포트가 있으면 5초마다 다시 불러와 %와 완료를 보여 준다
+  const anyRunning = reports.some((r) => r.status === "running");
+  useFocusEffect(useCallback(() => {
+    if (!anyRunning) return;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [anyRunning, load]));
 
   const unread = reports.filter((r) => r.status === "succeeded" && !r.is_read);
   const latest = (tid: string) => reports.find((r) => r.topic_id === tid);

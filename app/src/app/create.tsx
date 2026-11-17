@@ -13,6 +13,13 @@ const EXAMPLES = [
   "쿠팡에서 생활용품 파는데, 요즘 뜰 만한 상품 아이디어",
   "대학원생, 배터리 소재 쪽 새 논문을 쉽게",
 ];
+// "뭘 써야 할지 모르겠어요": 먼저 쓰는 요령, 그다음 많이 받는 주제
+const TIPS: [string, string][] = [
+  ["나는 누구", "카페 사장, 대학원생, 쇼핑몰 운영"],
+  ["궁금한 것", "잘 팔릴 상품, 새 논문, 신메뉴"],
+  ["어디 기준", "국내만, 해외까지"],
+  ["뺄 것", "음료는 빼고, 광고성 글 빼고"],
+];
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "과학·연구", "릴스·숏폼", "부동산"];
 
 export default function Create() {
@@ -86,7 +93,16 @@ export default function Create() {
 
         {!lost ? <TextButton label="뭘 써야 할지 모르겠어요" c={color.blue} align="flex-start" underline onPress={() => setLost(true)} /> : (
           <View style={{ gap: 10 }}>
-            <T v="smallBold">요즘 많이 받아 보는 주제예요</T>
+            <T v="smallBold">이것만 넣으면 돼요</T>
+            <View style={{ backgroundColor: color.white, borderRadius: radius.card, padding: 14, gap: 10 }}>
+              {TIPS.map(([k, ex]) => (
+                <View key={k} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+                  <Icon name="check" size={18} stroke={color.blue} />
+                  <T v="small" style={{ flex: 1 }}><T v="smallBold">{k}</T>  <T v="small" c={color.text3}>{ex}</T></T>
+                </View>
+              ))}
+            </View>
+            <T v="smallBold" style={{ marginTop: 6 }}>요즘 많이 받아 보는 주제예요</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {POPULAR.map((p) => <Chip key={p} label={p} onPress={() => setText(p)} />)}
             </View>

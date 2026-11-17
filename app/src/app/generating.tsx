@@ -1,12 +1,14 @@
 // B03 만드는 중: 리포트를 돌리고 끝날 때까지 기다린다 (앱을 닫아도 서버에서 계속 만든다)
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { router, useLocalSearchParams } from "expo-router";
-import { Brand, Button, Card, Hand, ProgressBar, Screen, Spacer, T, TextButton, Title } from "../components/ui";
+import { Brand, Button, Card, Hand, IconButton, ProgressBar, Screen, Spacer, T, TextButton, Title } from "../components/ui";
 import { RipeMark } from "../components/RipeMark";
 import { Icon } from "../components/Icon";
 import { color } from "../theme/tokens";
 import { getReport, isAnonymous, runTopic } from "../lib/api";
+import { registerPush } from "../lib/push";
 
 const EXPECT_MS = 80_000; // 첫 조사 평균 시간
 const STEPS = ["국내 뉴스·SNS 찾아보기", "해외에서 넘어오는 것 확인하기", "3분 분량으로 정리하기"];
@@ -19,7 +21,17 @@ export default function Generating() {
   const [anon, setAnon] = useState(false);
   const started = useRef(Date.now());
 
+  // 알림: 웹은 없음. 앱은 아직 허용 안 했을 때만 받기 버튼을 보여 준다
+  const [push, setPush] = useState<"ask" | "on" | "none">("none");
   useEffect(() => { isAnonymous().then(setAnon); }, []);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    Notifications.getPermissionsAsync().then((p) => setPush(p.granted ? "on" : "ask")).catch(() => {});
+  }, []);
+  const askPush = async () => {
+    const { granted } = await Notifications.requestPermissionsAsync();
+    if (granted) { await registerPush().catch(() => {}); setPush("on"); }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -49,11 +61,14 @@ export default function Generating() {
   }, [reportId, first]);
 
   const step = progress < 0.4 ? 0 : progress < 0.8 ? 1 : 2;
-  const leftSec = Math.max(10, Math.round(((1 - progress) * EXPECT_MS) / 1000 / 10) * 10);
 
   return (
-    <Screen footer={anon ? <TextButton label="다 되면 알려 주세요" c={color.blue} onPress={() => router.push("/login")} /> : undefined}>
-      <Brand />
+    <Screen footer={anon ? <TextButton label="다 되면 알려 주세요" c={color.blue} onPress={() => router.push("/login")} />
+      : push === "ask" ? <Button label="다 되면 알림 받기" onPress={askPush} /> : undefined}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: -6 }}>
+        <IconButton name="back" label="홈으로 (계속 만들어요)" onPress={() => router.replace("/home")} />
+        <View style={{ flex: 1, marginTop: -8 }}><Brand /></View>
+      </View>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 }}>
         <Title>{first === "1" ? "첫 리포트\n만드는 중" : "리포트\n만드는 중"}</Title>
         <RipeMark size={76} speed={1800} />
@@ -65,7 +80,7 @@ export default function Generating() {
           <T v="smallBold" c={color.blue}>읽고 정리하는 중</T>
           <T v="smallBold" c={color.blue}>{Math.round(progress * 100)}%</T>
         </View>
-        <T v="caption" c={color.text3}>{leftSec}초쯤 남았어요 · 앱을 닫아도 계속 만들어요</T>
+        <T v="caption" c={color.text3}>{push === "on" ? "다 되면 알림으로 알려 드려요 · 홈으로 가도 계속 만들어요" : "홈으로 가도 계속 만들어요"}</T>
       </Card>
 
       <View style={{ gap: 10 }}>

@@ -1,6 +1,6 @@
 // ripe-create: 사용자가 한 말 → 리포트 설정(지시문 포함) 만들기. 부족하면 질문 하나 돌려줌.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
+import { hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
 
 const ICONS = ["cake", "coffee", "music", "house", "chart", "shopping-bag", "flask", "chip", "shirt", "sparkle", "plane", "book", "leaf", "game", "camera", "heart", "megaphone", "briefcase"];
 
@@ -59,10 +59,10 @@ Deno.serve(async (req) => {
     let cost = costUsd(MODELS.fast, r.inputTokens, r.outputTokens, 0);
     // 사용자 언어가 아니면 한 번 다시 쓰게 한다
     const visible = [spec.question, ...(spec.options ?? []), spec.title, ...(spec.summary_tags ?? []), spec.prompt].filter(Boolean).join(" ");
-    if (!languageOk(visible, language)) {
+    if (!languageOk(visible, language) || hasStrayScript(visible, language)) {
       const fix = await callClaude({
         model: MODELS.fast, maxTokens: 2500,
-        system: `Rewrite every string value of this JSON in ${langName(language)}. Keep keys, enums (kind, depth, icon, cron, regions, research_key) and meaning unchanged. Output the JSON only.`,
+        system: `Rewrite every string value of this JSON in ${langName(language)} only (no characters from other scripts, e.g. no Chinese characters in Korean). Keep keys, enums (kind, depth, icon, cron, regions, research_key) and meaning unchanged. Output the JSON only.`,
         user: JSON.stringify(spec),
       });
       spec = extractJson<any>(fix.text);
@@ -89,8 +89,8 @@ Deno.serve(async (req) => {
           'generated', ${spec.kind ?? "trend"}, ${spec.depth ?? "easy"}, ${spec.regions ?? [country]}, ${language},
           ${spec.research_key ?? null}, ${icon}, ${icon ? "ai" : "fallback"}, ${(spec.summary_tags ?? []).slice(0, 4)})
         returning id, title, icon, summary_tags, cron`;
-      await tx`insert into ripe.prompt_versions (topic_id, user_id, prompt, reason, summary)
-        values (${t.id}, ${userId}, ${spec.prompt}, ${answer ? "clarified" : "created"}, '처음 만듦')`;
+      await tx`insert into ripe.prompt_versions (topic_id, user_id, prompt, reason, summary, summary_tags)
+        values (${t.id}, ${userId}, ${spec.prompt}, ${answer ? "clarified" : "created"}, '처음 만듦', ${t.summary_tags})`;
       await tx`insert into ripe.events (user_id, event, props) values (${userId}, 'topic_created', ${sql.json({ topic_id: t.id, cost_usd: cost })})`;
       return t;
     });

@@ -1,6 +1,6 @@
 // B09 리포트에 물어보기 (+ S_AskLimit: 이번 달 횟수를 다 쓴 상태)
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Card, Chip, IconButton, T } from "../../components/ui";
@@ -41,7 +41,7 @@ export default function Ask() {
     if (res.code === "limit") setLeft((l) => l && { ...l, remaining: 0 });
     else if (res.error) setMsgs((m) => [...m, { id: "e" + Date.now(), role: "assistant", content: res.error!, created_at: "" }]);
     else {
-      setMsgs((m) => [...m, { id: "a" + Date.now(), role: "assistant", content: res.answer ?? "", created_at: new Date().toISOString() }]);
+      setMsgs((m) => [...m, { id: "a" + Date.now(), role: "assistant", content: res.answer ?? "", sources: res.sources ?? null, created_at: new Date().toISOString() }]);
       setLeft((l) => l && { ...l, remaining: res.remaining ?? l.remaining });
       setSugg(res.suggestions ?? []);
     }
@@ -69,11 +69,15 @@ export default function Ask() {
             <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>Ripe</T>
             <View style={{ backgroundColor: color.white, borderRadius: 20, borderTopLeftRadius: 6, padding: 16, gap: 8 }}>
               <Rich text={m.content} c={color.ink} />
-              <T v="micro" c={color.text4}>이번 리포트 내용을 바탕으로 답했어요</T>
+              {m.sources?.length ? m.sources.map((s) => (
+                <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
+                  <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <Text style={{ fontFamily: font.bodyBold, color: color.blue }}>보기 →</Text></T>
+                </Pressable>
+              )) : m.created_at ? <T v="micro" c={color.text4}>이번 리포트 내용을 바탕으로 답했어요</T> : null}
             </View>
           </View>
         ))}
-        {busy ? <T v="caption" c={color.text4}>Ripe가 리포트를 다시 보고 있어요…</T> : null}
+        {busy ? <T v="caption" c={color.text4}>Ripe가 더 찾아보고 있어요…</T> : null}
         {out ? (
           <Card tone="soft" style={{ gap: 6 }}>
             <T v="bodyBold">이번 달 물어보기를 다 썼어요</T>

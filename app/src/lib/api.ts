@@ -170,8 +170,8 @@ export async function applyFix(topic_id: string, preview_id: string) {
   const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, apply: preview_id } });
   if (error) throw new Error(await readError(error));
 }
-export async function revertPrompt(topic_id: string, version_id: string) {
-  const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, revert_to: version_id } });
+export async function revertPrompt(topic_id: string, version_id: string, undo?: string) {
+  const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, revert_to: version_id, undo } });
   if (error) throw new Error(await readError(error));
 }
 
@@ -184,12 +184,13 @@ export async function getConsents(): Promise<Record<string, boolean>> {
 }
 
 // ---------- 물어보기 ----------
-export type AskMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
+export type AskSource = { title: string; url: string };
+export type AskMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string; sources?: AskSource[] | null };
 export async function listAsk(report_id: string): Promise<AskMessage[]> {
-  const { data } = await db().from("ask_messages").select("id, role, content, created_at").eq("report_id", report_id).order("created_at");
+  const { data } = await db().from("ask_messages").select("id, role, content, created_at, sources").eq("report_id", report_id).order("created_at");
   return (data ?? []) as AskMessage[];
 }
-export async function ask(report_id: string, question: string): Promise<{ answer?: string; remaining?: number; suggestions?: string[]; error?: string; code?: string }> {
+export async function ask(report_id: string, question: string): Promise<{ answer?: string; sources?: AskSource[]; remaining?: number; suggestions?: string[]; error?: string; code?: string }> {
   const { data, error } = await supabase.functions.invoke("ripe-ask", { body: { report_id, question } });
   if (error) { const msg = await readError(error); return { error: msg, code: (error as any)?.context?.status === 429 ? "limit" : undefined }; }
   return data;

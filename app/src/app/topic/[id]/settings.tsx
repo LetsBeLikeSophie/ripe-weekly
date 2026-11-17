@@ -85,7 +85,10 @@ export default function TopicSettings() {
               <T v="bodyBold">AI 지시문</T>
             </View>
             <View style={{ flexDirection: "row", gap: 4 }}>
-              <IconButton name={promptOpen ? "eyeOff" : "eye"} label={promptOpen ? "지시문 숨기기" : "지시문 보기"} tone={promptOpen ? "solid" : "plain"} onPress={() => setPromptOpen(!promptOpen)} />
+              <Pressable accessibilityRole="button" accessibilityLabel={promptOpen ? "지시문 접기" : "지시문 펼쳐 보기"} accessibilityState={{ expanded: promptOpen }} onPress={() => setPromptOpen(!promptOpen)}
+                style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ transform: [{ rotate: promptOpen ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={20} stroke={color.text3} /></View>
+              </Pressable>
               <IconButton name={copied ? "check" : "copy"} label={copied ? "복사했어요" : "지시문 복사"} tone={copied ? "solid" : "plain"}
                 onPress={async () => { await Clipboard.setStringAsync(t.prompt); setCopied(true); setTimeout(() => setCopied(false), 1600); }} />
             </View>
@@ -119,8 +122,9 @@ export default function TopicSettings() {
               <View key={l.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, borderBottomWidth: i < log.length - 1 ? 1 : 0, borderColor: color.divider }}>
                 <T v="caption" c={color.text4} style={{ width: 40 }}>{md(l.created_at)}</T>
                 <T v="smallBold" style={{ flex: 1 }}>{l.summary ?? l.reason}</T>
+                {i === 0 ? <View style={{ backgroundColor: color.blueSoft, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 }}><T v="micro" c={color.blue} style={{ fontFamily: font.bodyBold }}>지금</T></View> : null}
                 {i < log.length - 1 ? (
-                  <IconButton name="undo" label={`${l.summary ?? l.reason} 되돌리기`} iconColor={color.blue} onPress={async () => { await revertPrompt(id, log[i + 1].id); load(); }} />
+                  <IconButton name="undo" label={`${l.summary ?? l.reason} 되돌리기`} iconColor={color.blue} onPress={async () => { await revertPrompt(id, log[i + 1].id, l.id); load(); }} />
                 ) : null}
               </View>
             ))}

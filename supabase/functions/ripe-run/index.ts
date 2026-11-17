@@ -188,11 +188,28 @@ async function runTopic(topicId: string, reportId: string) {
       }
       await tx`update ripe.topics set last_run_at = now(), next_run_at = ${nextRun(topic.cron, topic.timezone)} where id = ${topicId}`;
     });
+    await notifyApp(topic.user_id, topic.title, payload.headline, reportId).catch((e) => console.error("push", e));
   } catch (e) {
     console.error(e);
     await sql`update ripe.reports set status = 'failed', error = ${String(e).slice(0, 1000)}, finished_at = now() where id = ${reportId}`;
     await sql`update ripe.topics set next_run_at = now() + interval '1 hour' where id = ${topicId}`;
   }
+}
+
+// 새 리포트 앱 알림 (Expo 푸시). 알림 채널에 "app"을 켠 사람만
+async function notifyApp(userId: string, topicTitle: string, headline: string, reportId: string) {
+  const [p] = await sql`select channels from ripe.profiles where user_id = ${userId}`;
+  if (!(p?.channels ?? []).includes("app")) return;
+  const tokens = await sql`select token from ripe.push_tokens where user_id = ${userId}`;
+  if (!tokens.length) return;
+  await fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(tokens.map((t: any) => ({
+      to: t.token, title: `${topicTitle} · 새 리포트`, body: String(headline ?? "").slice(0, 120),
+      channelId: "reports", data: { url: `/report/${reportId}` },
+    }))),
+  });
 }
 
 async function startReport(topic: any) {
