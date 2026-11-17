@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
+import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, StageTag, T, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
 import { color, font, radius, space } from "../theme/tokens";
@@ -11,6 +11,10 @@ import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../
 import { monthDay, scheduleLabel } from "../lib/format";
 
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "릴스·숏폼"];
+const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
+const weekLabel = (d = new Date()) => `${d.getMonth() + 1}월 ${NTH[Math.ceil(d.getDate() / 7) - 1]} 주`;
+// 단계 배지는 겹치지 않게 3개까지
+const stagesOf = (r: Report) => [...new Set((r.payload?.items ?? []).map((it) => it.stage).filter(Boolean))].slice(0, 3);
 
 export default function Home() {
   const inset = useSafeAreaInsets();
@@ -86,26 +90,49 @@ export default function Home() {
           </View>
         ) : (
           <>
-            {unread.length ? (
-              <View style={{ gap: 10 }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-                  <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 28 }}>안 읽은 리포트</Text>
-                  <T v="bodyBold" c={color.blue}>{unread.length}</T>
+            {/* 이번 주: 만들기 화면과 같은 손글씨 + 큰 제목, 가장 최근 리포트를 크게 */}
+            {topics ? <View style={{ gap: 6 }}>
+              <Hand lg>{weekLabel()}</Hand>
+              <Title size="h1" color={color.ink}>{unread.length ? `새 리포트\n${unread.length}개 도착` : anyRunning ? "새 리포트\n만드는 중" : "이번 주 건\n다 읽었어요"}</Title>
+            </View> : null}
+            {(() => {
+              const f = unread[0] ?? reports.find((r) => r.status === "succeeded");
+              if (!f) return null;
+              const t = topics?.find((x) => x.id === f.topic_id);
+              const fresh = !f.is_read;
+              const fg = fresh ? color.white : color.ink;
+              return (
+                <View style={{ gap: 10 }}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={`${fresh ? "안 읽음. " : ""}${t?.title}. ${f.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: f.id } })}
+                    style={{ backgroundColor: fresh ? color.blue : color.white, borderRadius: radius.cardLg, padding: 20, gap: 12, borderWidth: fresh ? 0 : 2, borderColor: color.blue }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      {fresh ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} /> : null}
+                      <T v="caption" c={fg} style={{ fontFamily: font.bodyBold, opacity: 0.92, flex: 1 }} lines={1}>{t?.title} · {monthDay(f.finished_at ?? f.created_at)}</T>
+                    </View>
+                    <Text numberOfLines={3} style={{ fontFamily: font.title, fontSize: 26, lineHeight: 30, color: fresh ? color.white : color.blue }}>{f.title ?? f.payload?.headline}</Text>
+                    {stagesOf(f).length ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{stagesOf(f).map((st) => <StageTag key={st} stage={st} />)}</View> : null}
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                      <T v="micro" c={fg} style={{ opacity: 0.9 }}>{fresh ? "3분이면 다 봐요" : "다시 보기"}</T>
+                      <Icon name="chevronRight" size={18} stroke={fresh ? color.white : color.blue} />
+                    </View>
+                  </Pressable>
+                  {unread.slice(1).map((r) => {
+                    const tt = topics?.find((x) => x.id === r.topic_id);
+                    return (
+                      <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${tt?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
+                        style={{ backgroundColor: color.white, borderRadius: radius.card, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: color.blue }} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <T v="caption" c={color.text3} lines={1}>{tt?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
+                          <T v="bodyBold" lines={2}>{r.title ?? r.payload?.headline}</T>
+                        </View>
+                        <Icon name="chevronRight" size={18} stroke={color.text4} />
+                      </Pressable>
+                    );
+                  })}
                 </View>
-                {unread.map((r) => {
-                  const t = topics?.find((x) => x.id === r.topic_id);
-                  return (
-                    <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${t?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
-                      style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, paddingVertical: 18, paddingRight: 18, paddingLeft: 34, gap: 6 }}>
-                      <View style={{ position: "absolute", left: 16, top: 24, width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} />
-                      <T v="caption" c={color.white} style={{ fontFamily: font.bodyBold, opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
-                      <Text style={{ fontFamily: font.title, fontSize: 26, lineHeight: 29, color: color.white }}>{r.title}</Text>
-                      <T v="micro" c={color.white} style={{ opacity: 0.9 }}>3분이면 다 봐요</T>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
+              );
+            })()}
 
             <View style={{ gap: 10 }}>
               <T v="bodyBold" c={color.text3}>내 리포트</T>
