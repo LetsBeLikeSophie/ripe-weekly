@@ -87,8 +87,7 @@ export default function Generating() {
   const pct = Math.round(progress * 100);
 
   return (
-    <Screen footer={anon ? <TextButton label="다 되면 알려 주세요" c={color.blue} onPress={() => router.push("/login")} />
-      : push === "ask" ? <Button label="다 되면 알림 받기" onPress={askPush} /> : undefined}>
+    <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginLeft: -6 }}>
         <IconButton name="back" label="홈으로 (계속 만들어요)" onPress={() => router.replace("/home")} />
         <View style={{ flex: 1, marginTop: -8 }}><Brand /></View>
@@ -122,6 +121,9 @@ export default function Generating() {
       <View style={{ borderWidth: 2, borderStyle: "dashed", borderColor: color.blue, borderRadius: radius.card, padding: 16, gap: 10 }}>
         <Hand style={{ fontSize: 24, lineHeight: 26 }}>기다리는 동안</Hand>
         <T v="body" style={{ lineHeight: 24 }}>리포트가 오면 항목마다 출처 링크가 붙어 있어요. 궁금한 건 리포트 아래에서 바로 물어볼 수 있어요.</T>
+        {/* 알림: 로그인 전이면 로그인으로, 앱이면 알림 허용. 웹은 보낼 알림이 아직 없어서 버튼 없음 */}
+        {anon ? <View style={{ flexDirection: "row" }}><Button kind="secondary" label="다 되면 알려 주세요" onPress={() => router.push("/login")} /></View>
+          : push === "ask" ? <View style={{ flexDirection: "row" }}><Button kind="secondary" label="다 되면 알림 받기" onPress={askPush} /></View> : null}
       </View>
 
       {err ? (

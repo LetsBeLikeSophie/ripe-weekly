@@ -1,6 +1,6 @@
 // ripe-create: 사용자가 한 말 → 리포트 설정(지시문 포함) 만들기. 부족하면 질문 하나 돌려줌.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
+import { hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, parseOrRepair, resolveUser, sql } from "../_shared/shared.ts";
 
 const ICONS = ["cake", "coffee", "music", "house", "chart", "shopping-bag", "flask", "chip", "shirt", "sparkle", "plane", "book", "leaf", "game", "camera", "heart", "megaphone", "briefcase"];
 
@@ -77,11 +77,17 @@ Deno.serve(async (req) => {
     const r = await callClaude({
       model: MODELS.fast,
       system: SYSTEM(langName(language), short),
-      maxTokens: short ? 700 : 1500,
+      maxTokens: 1500,
       user: JSON.stringify({ user_request: request, clarification_answer: answer, user_country: country }),
     });
-    let spec = extractJson<any>(r.text);
+    // 형식이 깨지면 싼 모델로 형식만 고쳐 받는다 (원인 확인용으로 끝부분을 남긴다)
     let cost = costUsd(MODELS.fast, r.inputTokens, r.outputTokens, 0);
+    let spec: any;
+    try { spec = extractJson<any>(r.text); } catch (_) {
+      console.error("ripe-create bad json", r.stopReason, r.outputTokens, r.text.slice(-400));
+      const fixed = await parseOrRepair<any>(r.text, "{needs_clarification, question, options, hints, title, kind, depth, regions, research_key, icon, cron, summary_tags, reader, decision, scope, extras, prompt}");
+      spec = fixed.value; cost += costUsd(MODELS.fast, fixed.inTok, fixed.outTok, 0);
+    }
     // 화면에 보이는 짧은 글에 다른 언어·문자가 섞였으면 그 글만 다시 쓴다 (긴 지시문은 안 보냄)
     const SHORT_KEYS = ["question", "options", "hints", "title", "summary_tags", "reader", "decision", "scope", "extras"];
     const visible = SHORT_KEYS.flatMap((k) => spec[k] ?? []).concat(spec.prompt ?? []).join(" ");
@@ -89,7 +95,7 @@ Deno.serve(async (req) => {
       const part = Object.fromEntries(SHORT_KEYS.filter((k) => spec[k]).map((k) => [k, spec[k]]));
       if (!short && spec.prompt) part.prompt = spec.prompt;
       const fix = await callClaude({
-        model: MODELS.fast, maxTokens: short ? 600 : 1500,
+        model: MODELS.fast, maxTokens: 1500,
         system: `Rewrite every string value of this JSON in ${langName(language)} only (no characters from other scripts, e.g. no Chinese characters in Korean). Keep keys and meaning. Output the JSON only.`,
         user: JSON.stringify(part),
       });
@@ -127,6 +133,6 @@ Deno.serve(async (req) => {
     return json({ topic, next_run_at: nextRun(cron, tz).toISOString() });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+    return json({ error: "리포트 설정을 만들지 못했어요. 한 번 더 눌러 주세요" }, 500);
   }
 });
