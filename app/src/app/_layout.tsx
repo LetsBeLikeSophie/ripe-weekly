@@ -4,10 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { BlackHanSans_400Regular } from "@expo-google-fonts/black-han-sans";
-import { NanumPenScript_400Regular } from "@expo-google-fonts/nanum-pen-script";
-import { GochiHand_400Regular } from "@expo-google-fonts/gochi-hand";
-import { NotoSansKR_400Regular, NotoSansKR_500Medium, NotoSansKR_700Bold } from "@expo-google-fonts/noto-sans-kr";
+import { FONTS } from "../theme/fonts";
 import { color } from "../theme/tokens";
 
 SplashScreen.preventAutoHideAsync();
@@ -16,10 +13,7 @@ SplashScreen.preventAutoHideAsync();
 const SHEETS = ["clarify", "login", "language", "delete-topic", "fix-preview", "limit", "share", "trial-soon", "login-fail", "connect"];
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
-    BlackHanSans_400Regular, NanumPenScript_400Regular, GochiHand_400Regular,
-    NotoSansKR_400Regular, NotoSansKR_500Medium, NotoSansKR_700Bold,
-  });
+  const [loaded] = useFonts(FONTS);
   useEffect(() => { if (loaded) SplashScreen.hideAsync(); }, [loaded]);
   if (!loaded) return null;
   return (
