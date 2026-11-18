@@ -167,7 +167,11 @@ export default function Home() {
                             <T v="caption" c={t.enabled ? color.text3 : color.text4}>{t.enabled ? `${scheduleLabel(t.cron).split(" · ")[0]} · 다음은 ${monthDay(t.next_run_at)}` : "쉬는 중"}</T>
                           )}
                         </View>
-                        <Icon name="chevronRight" size={18} stroke={color.text4} />
+                        <Pressable accessibilityRole="link" accessibilityLabel={`${t.title} 설정`} hitSlop={6}
+                          onPress={() => router.push({ pathname: "/topic/[id]/settings", params: { id: t.id } })}
+                          style={{ width: 40, height: 40, marginRight: -8, alignItems: "center", justifyContent: "center" }}>
+                          <Icon name="gear" size={18} stroke={color.text4} />
+                        </Pressable>
                       </Pressable>
                     </SwipeRow>
                   );
