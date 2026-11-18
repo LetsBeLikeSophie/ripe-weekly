@@ -1,11 +1,12 @@
 // B07 리포트 탭 (없으면 S_Empty, 연결이 끊기면 S_Offline 알림)
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Image, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomNav, Button, Chip, divider, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
 import { Dot, Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
+import { RipeMarkSolid } from "../components/RipeMark";
 import { color, font, radius, space } from "../theme/tokens";
 import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
 import { monthDay, scheduleLabel } from "../lib/format";
@@ -21,13 +22,16 @@ export default function Home() {
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initial, setInitial] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
 
-  // 프로필 동그라미: 이름이 있으면 첫 글자, 없으면 반짝 아이콘
+  // 프로필 동그라미: 카카오·구글 프로필 사진 → 없으면 이름 첫 글자 → 없으면 Ripe 마크
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       const m = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
       const name = [m.name, m.full_name, m.nickname, m.user_name, m.preferred_username].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+      const pic = [m.avatar_url, m.picture].find((v) => typeof v === "string" && /^https:\/\//.test(v)) as string | undefined;
       setInitial(name ? Array.from(name.trim())[0] : null);
+      setPhoto(pic ?? null);
     }).catch(() => {});
   }, []);
 
@@ -64,7 +68,8 @@ export default function Home() {
           ) : null}
           <Pressable accessibilityRole="link" accessibilityLabel="프로필" onPress={() => router.push("/profile")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
-              {initial ? <Text style={{ fontFamily: font.title, fontSize: 16, color: color.white }}>{initial}</Text> : <Icon name="sparkle" size={16} stroke={color.white} />}
+              {photo ? <Image source={{ uri: photo }} onError={() => setPhoto(null)} style={{ width: 34, height: 34, borderRadius: 17 }} accessibilityIgnoresInvertColors />
+                : initial ? <Text style={{ fontFamily: font.title, fontSize: 16, color: color.white }}>{initial}</Text> : <RipeMarkSolid size={18} />}
             </View>
           </Pressable>
         </View>

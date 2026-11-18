@@ -1,47 +1,47 @@
-// Ripe 마크: 동그란 열매에 잎 하나. 안이 아래에서부터 천천히 차오르고(익는 중) 잎이 살짝 흔들린다.
-import { useEffect, useRef } from "react";
-import { Animated, Easing } from "react-native";
-import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from "react-native-svg";
+// Ripe 마크: 동그라미를 일곱 조각(일주일)으로 나눈 열매. 조각이 하나씩 차오른다(한 주가 익어 감).
+import { useEffect, useState } from "react";
+import Svg, { G, Path } from "react-native-svg";
 import { color } from "../theme/tokens";
 
-const ARect = Animated.createAnimatedComponent(Rect);
+const N = 7;
+// 위(12시)에서 시계 방향으로 i번째 조각
+function wedge(i: number, r = 44, cx = 50, cy = 50) {
+  const a0 = ((-90 + (i * 360) / N) * Math.PI) / 180;
+  const a1 = ((-90 + ((i + 1) * 360) / N) * Math.PI) / 180;
+  const p = (a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  return `M${cx} ${cy}L${p(a0)}A${r} ${r} 0 0 1 ${p(a1)}Z`;
+}
+const WEDGES = Array.from({ length: N }, (_, i) => wedge(i));
 
-export function RipeMark({ size = 72, speed = 4000, tint = color.blue, still = false }: { size?: number; speed?: number; tint?: string; still?: boolean }) {
-  const fill = useRef(new Animated.Value(still ? 0.6 : 0)).current;
+// 조각 사이 틈은 바탕색 선으로 (어디서나 같은 굵기)
+function Wedges({ filled, tint, empty, gap }: { filled: number; tint: string; empty: number; gap: string }) {
+  return (
+    <G>
+      {WEDGES.map((d, i) => <G key={i}><Path d={d} fill={tint} opacity={i < filled ? 1 : empty} /><Path d={d} fill="none" stroke={gap} strokeWidth={4} strokeLinejoin="round" /></G>)}
+    </G>
+  );
+}
+
+export function RipeMark({ size = 72, speed = 4000, tint = color.blue, still = false, gap = color.bg }: { size?: number; speed?: number; tint?: string; still?: boolean; gap?: string }) {
+  // 0→7조각까지 하나씩 차오르고 다시 처음부터. still이면 5조각 고정
+  const [filled, setFilled] = useState(still ? 5 : 1);
   useEffect(() => {
     if (still) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(fill, { toValue: 1, duration: speed, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
-      Animated.timing(fill, { toValue: 0, duration: speed, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [fill, speed, still]);
-  // 목업 값: 빈 상태 y=22+46, 가득 y=22+10
-  const y = fill.interpolate({ inputRange: [0, 1], outputRange: [68, 32] });
-  const id = `rp${size}${speed}`;
+    const t = setInterval(() => setFilled((f) => (f >= N ? 1 : f + 1)), Math.max(150, speed / N));
+    return () => clearInterval(t);
+  }, [speed, still]);
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Defs>
-        <ClipPath id={id}><Circle cx={50} cy={58} r={33} /></ClipPath>
-      </Defs>
-      <G clipPath={`url(#${id})`}>
-        <ARect x={12} y={y as unknown as number} width={76} height={76} fill={tint} />
-      </G>
-      <Circle cx={50} cy={58} r={33} fill="none" stroke={tint} strokeWidth={8} />
-      <Path d="M50 25c0-7 2-11 6-14" fill="none" stroke={tint} strokeWidth={7} strokeLinecap="round" />
-      <Path d="M55 17c7-11 21-11 27-6-7 10-19 12-27 6z" fill={tint} />
+      <Wedges filled={filled} tint={tint} empty={0.22} gap={gap} />
     </Svg>
   );
 }
 
 // 알림 아이콘용 작은 흰 마크
-export function RipeMarkSolid({ size = 26, tint = color.white }: { size?: number; tint?: string }) {
+export function RipeMarkSolid({ size = 26, tint = color.white, gap = color.blue }: { size?: number; tint?: string; gap?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Circle cx={50} cy={58} r={30} fill={tint} />
-      <Path d="M50 28c0-7 2-11 6-14" fill="none" stroke={tint} strokeWidth={8} strokeLinecap="round" />
-      <Path d="M55 20c7-11 21-11 27-6-7 10-19 12-27 6z" fill={tint} />
+      <Wedges filled={5} tint={tint} empty={0.45} gap={gap} />
     </Svg>
   );
 }
