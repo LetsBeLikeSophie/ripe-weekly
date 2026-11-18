@@ -148,7 +148,12 @@ export default function Home() {
                   const pct = running && r?.started_at ? Math.min(95, Math.round(((Date.now() - +new Date(r.started_at)) / 80000) * 100)) : 0;
                   return (
                     <SwipeRow key={t.id} label={t.title} onDelete={() => router.push({ pathname: "/delete-topic", params: { id: t.id, title: t.title } })}>
-                      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/topic/[id]", params: { id: t.id } })}
+                      <Pressable accessibilityRole="link" onPress={() => {
+                        // 최신 리포트를 바로 연다. 아직 없으면(첫 리포트 만드는 중 등) 주제 화면으로
+                        const done = reports.find((x) => x.topic_id === t.id && x.status === "succeeded");
+                        if (done) router.push({ pathname: "/report/[id]", params: { id: done.id } });
+                        else router.push({ pathname: "/topic/[id]", params: { id: t.id } });
+                      }}
                         style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(i >= (topics?.length ?? 0) - 1)]}>
                         <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} title={t.title} size={42} /></View>
                         <View style={{ flex: 1, gap: running ? 5 : 2 }}>

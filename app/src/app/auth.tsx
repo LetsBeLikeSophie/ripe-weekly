@@ -9,7 +9,8 @@ import { completeWebLogin } from "../lib/auth";
 export default function AuthReturn() {
   useEffect(() => {
     if (Platform.OS !== "web") { router.replace("/home"); return; }
-    completeWebLogin().then((r) => router.replace(r === "ok" ? "/home" : "/login-fail"));
+    completeWebLogin().then((r) => { if (r !== "redirected") router.replace(r === "ok" ? "/home" : "/login-fail"); })
+      .catch(() => router.replace("/login-fail"));
   }, []);
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, alignItems: "center", justifyContent: "center", gap: 12 }}>

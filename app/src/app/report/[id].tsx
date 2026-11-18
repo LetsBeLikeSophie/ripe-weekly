@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, Title, WeekBars } from "../../components/ui";
+import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, TextButton, Title, WeekBars } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { TrendCurve } from "../../components/TrendCurve";
 import { color, font, radius, space } from "../../theme/tokens";
@@ -236,6 +236,9 @@ export default function ReportScreen() {
             </Pressable>
           </View>
         ) : null}
+
+        {/* 홈에서 바로 최신 리포트가 열리므로, 지난 리포트 목록(설정 포함)은 여기서 들어간다 */}
+        {!anon ? <TextButton label="지난 리포트" underline onPress={() => router.push({ pathname: "/topic/[id]", params: { id: rep.topic_id } })} /> : null}
       </ScrollView>
     </View>
   );

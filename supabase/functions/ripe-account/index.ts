@@ -20,6 +20,26 @@ Deno.serve(async (req) => {
       return json({ exported_at: new Date().toISOString(), profile, topics, reports, asks, memories, consents, feedback });
     }
 
+    // 둘러보기(익명) 계정에서 만든 리포트를 로그인한 계정으로 옮기기.
+    // 익명 계정의 토큰을 받아 서버가 직접 검증한다 (아이디만 받으면 남의 데이터를 가져올 수 있어서)
+    if (body.action === "merge_anon") {
+      const token = String(body.anon_token ?? "");
+      const anonId = token ? await getUserId(new Request("http://local", { headers: { Authorization: `Bearer ${token}` } })) : null;
+      if (!anonId || anonId === userId) return json({ error: "옮길 계정을 확인하지 못했어요" }, 400);
+      const [a] = await sql`select is_anonymous from auth.users where id = ${anonId}`;
+      if (!a?.is_anonymous) return json({ error: "옮길 계정을 확인하지 못했어요" }, 403);
+      const moved: Record<string, number> = {};
+      await sql.begin(async (tx: any) => {
+        // profiles 는 옮기지 않는다 (로그인한 계정 것을 쓴다)
+        for (const t of ["topics", "reports", "prompt_versions", "items", "item_snapshots", "ask_messages", "memories", "fix_previews", "feedback", "events", "push_tokens", "consents", "app_feedback"]) {
+          const r = await tx.unsafe(`update ripe.${t} set user_id = $1 where user_id = $2`, [userId, anonId]);
+          moved[t] = r.count;
+        }
+      });
+      console.log("merge_anon", anonId, "->", userId, moved);
+      return json({ ok: true, moved });
+    }
+
     if (body.action === "delete") {
       // ripe 의 표는 모두 auth.users on delete cascade. 다른 앱도 같은 계정을 쓰면 계정은 남기고 ripe 데이터만 지운다.
       const others = await sql`select 1 from information_schema.columns c

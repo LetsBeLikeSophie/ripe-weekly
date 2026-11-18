@@ -48,10 +48,11 @@ export async function isAnonymous() {
 }
 
 // 카카오·구글: 익명 계정이면 그 계정에 연결(linkIdentity), 아니면 그냥 로그인
-export async function signInWith(provider: "kakao" | "google", redirectTo: string) {
+// plain=true: 이미 다른 계정에 붙은 카카오·구글이면 연결 대신 그 계정으로 로그인
+export async function signInWith(provider: "kakao" | "google", redirectTo: string, plain = false) {
   const anon = await isAnonymous();
   const opts = { redirectTo, skipBrowserRedirect: Platform.OS !== "web", scopes: provider === "kakao" ? "talk_message" : undefined };
-  const res = anon ? await supabase.auth.linkIdentity({ provider, options: opts }) : await supabase.auth.signInWithOAuth({ provider, options: opts });
+  const res = anon && !plain ? await supabase.auth.linkIdentity({ provider, options: opts }) : await supabase.auth.signInWithOAuth({ provider, options: opts });
   if (res.error) throw res.error;
   return res.data?.url ?? null;
 }
@@ -232,4 +233,10 @@ export async function withdraw() {
   const { error } = await supabase.functions.invoke("ripe-account", { body: { action: "delete" } });
   if (error) throw new Error(await readError(error));
   await supabase.auth.signOut();
+}
+
+// 로그인 전(둘러보기)에 만든 리포트를 로그인한 계정으로 옮긴다. 둘러보기 계정의 토큰으로 본인임을 증명한다
+export async function mergeAnonymous(anon_token: string) {
+  const { error } = await supabase.functions.invoke("ripe-account", { body: { action: "merge_anon", anon_token } });
+  if (error) throw error;
 }
