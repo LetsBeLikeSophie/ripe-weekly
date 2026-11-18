@@ -34,7 +34,7 @@ export default function Login() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <SocialButton kind="kakao" label="카카오로 시작 · 카톡으로도 받기" disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} />
+        <SocialButton kind="kakao" label="카카오로 시작" disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} />
         <SocialButton kind="google" label="Google로 시작" disabled={!req} loading={busy === "google"} onPress={() => go("google")} />
       </View>
 
