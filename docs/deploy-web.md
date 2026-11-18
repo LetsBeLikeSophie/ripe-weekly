@@ -38,7 +38,8 @@ server {
   gzip_static on;
   location /_expo/ { expires 1y; add_header Cache-Control "public, immutable"; }
   location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
-  location / { try_files $uri $uri/ /index.html; }
+  location / { try_files $uri $uri/ /index.html; add_header Cache-Control "no-cache"; }  # HTML은 매번 새로 확인(바뀐 게 없으면 304)
+  location = /index.html { add_header Cache-Control "no-cache"; }
 }
 ```
 
