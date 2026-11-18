@@ -7,6 +7,7 @@ import { B, Hand, IconButton, MicButton, T } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { color, font, radius } from "../../theme/tokens";
 import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
+import { useVoice } from "../../lib/voice";
 import { monthDay } from "../../lib/format";
 
 // **굵게** 만 지원하는 아주 작은 표시기 (답변은 서버에서 짧은 문단·목록으로 온다)
@@ -27,7 +28,9 @@ export default function Ask() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [sugg, setSugg] = useState<string[]>([]);
-  const [listening, setListening] = useState(false); // 음성 입력은 아직 표시만 (create.tsx 와 같음)
+  const [shown, setShown] = useState(false); // 앱: 음성 인식이 아직 없어서 표시만 (create.tsx 와 같음)
+  const voice = useVoice(setQ);
+  const listening = voice.listening || shown;
   const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => { getReport(id).then(setR); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
@@ -110,7 +113,7 @@ export default function Ask() {
           <TextInput accessibilityLabel={out ? "질문 입력 (사용 불가)" : "질문 입력"} value={q} onChangeText={setQ} editable={!out}
             placeholder={out ? `${monthDay(left?.resets_at)}에 다시 물어볼 수 있어요` : "궁금한 걸 물어보세요"} placeholderTextColor={color.text4} multiline
             style={{ flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
-          <MicButton on={listening} onPress={() => setListening(!listening)} label="말로 물어보기" disabled={out} />
+          <MicButton on={listening} onPress={() => (voice.supported ? voice.toggle(q) : setShown(!shown))} label="말로 물어보기" disabled={out} />
           {!out ? (
             <Pressable accessibilityRole="button" accessibilityLabel="보내기" disabled={!q.trim() || busy} onPress={() => send(q)}
               style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: q.trim() && !busy ? color.blue : color.blueLine, alignItems: "center", justifyContent: "center" }}>

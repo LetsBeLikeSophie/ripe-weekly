@@ -60,6 +60,12 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
+// ---------- 의견 보내기 (주간으로 모아 운영자가 읽는다) ----------
+export async function sendAppFeedback(body: string, screen?: string) {
+  const { error } = await db().from("app_feedback").insert({ body: body.slice(0, 2000), screen: screen ?? null });
+  if (error) throw error;
+}
+
 // ---------- 동의 ----------
 export const DOC_VERSION = "2027-01-v1";
 export async function saveConsents(kinds: { kind: string; agreed: boolean }[]) {

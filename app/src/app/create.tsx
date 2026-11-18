@@ -6,6 +6,7 @@ import { BottomNav, Button, Hand, IconButton, MicButton, Screen, Spacer, T, Text
 import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
 import { listTopics } from "../lib/api";
+import { useVoice } from "../lib/voice";
 import { supabase } from "../lib/supabase";
 
 const EXAMPLES = [
@@ -25,7 +26,10 @@ const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "과
 export default function Create() {
   const [text, setText] = useState("");
   const [lost, setLost] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [shown, setShown] = useState(false); // 앱: 음성 인식이 아직 없어서 표시만
+  const voice = useVoice(setText);
+  const listening = voice.listening || shown;
+  const mic = () => (voice.supported ? voice.toggle(text) : setShown(!shown));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hasTopics, setHasTopics] = useState(false);
@@ -63,8 +67,8 @@ export default function Create() {
               placeholder="예: 카페 창업 준비 중인데 디저트랑 음료 트렌드가 궁금해요" placeholderTextColor={color.text4}
               style={{ minHeight: 100, borderWidth: 2, borderColor: color.blue, borderRadius: radius.card, paddingTop: 14, paddingBottom: 14, paddingLeft: 16, paddingRight: 64,
                 fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink, backgroundColor: color.white, textAlignVertical: "top" }} />
-            {/* 음성 입력: 실제 받아쓰기는 개발 빌드에서 음성 인식 모듈을 붙인다. 지금은 듣는 중 표시만. */}
-            <MicButton on={listening} onPress={() => setListening(!listening)} label="말로 입력하기" size={46} round={radius.pill} style={{ position: "absolute", right: 10, bottom: 12 }} />
+            {/* 음성 입력: 웹은 브라우저 받아쓰기. 앱은 음성 인식 모듈을 붙이기 전까지 표시만 */}
+            <MicButton on={listening} onPress={mic} label="말로 입력하기" size={46} round={radius.pill} style={{ position: "absolute", right: 10, bottom: 12 }} />
           </View>
           {listening ? (
             <View accessibilityRole="text" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.blue, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>

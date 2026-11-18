@@ -118,6 +118,7 @@ export default function ProfileScreen() {
         <LinkRows chevron={false} style={box} rows={[
           { label: "기억하는 내 상황 보기·지우기", onPress: () => router.push("/memory") },
           { label: "내 데이터 보기·내려받기", onPress: () => router.push("/my-data") },
+          { label: "의견 보내기", onPress: () => router.push({ pathname: "/feedback", params: { from: "profile" } }) },
           { label: "약관·개인정보 처리방침", onPress: () => router.push("/terms") },
         ]} />
         <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4 }}>
