@@ -111,7 +111,7 @@ export default function TopicSettings() {
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TextInput accessibilityLabel="말로 고치기" value={fix} onChangeText={setFix} placeholder="말로 고치기 · 예: 음료는 빼 줘" placeholderTextColor={color.text4}
             returnKeyType="send" onSubmitEditing={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
-            style={{ flex: 1, height: 52, borderWidth: 2, borderColor: color.blue, borderRadius: radius.input, paddingHorizontal: 14, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
+            style={{ flex: 1, minWidth: 0, height: 52, borderWidth: 2, borderColor: color.blue, borderRadius: radius.input, paddingHorizontal: 14, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
           <Pressable accessibilityRole="button" accessibilityLabel={fix.trim() ? "고치기" : "말로 고치기 (음성)"} onPress={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
             style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
             <Icon name={fix.trim() ? "send" : "mic"} size={22} stroke={color.white} />

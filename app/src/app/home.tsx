@@ -11,6 +11,7 @@ import { color, font, radius, space } from "../theme/tokens";
 import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
 import { monthDay, scheduleLabel } from "../lib/format";
 import { supabase } from "../lib/supabase";
+import { clearPending, getPending, Pending } from "../lib/pending";
 
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "릴스·숏폼"];
 
@@ -23,6 +24,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [initial, setInitial] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [pending, setPendingRow] = useState<Pending | null>(null); // 만들기를 막 눌러 아직 서버에 안 생긴 것
 
   // 프로필 동그라미: 카카오·구글 프로필 사진 → 없으면 이름 첫 글자 → 없으면 Ripe 마크
   useEffect(() => {
@@ -38,19 +40,21 @@ export default function Home() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, r, p] = await Promise.all([listTopics(), listReports(), getProfile()]);
-      setTopics(t); setReports(r); setProfile(p); setOffline(false);
+      const [t, r, p, pe] = await Promise.all([listTopics(), listReports(), getProfile(), getPending()]);
+      setTopics(t); setReports(r); setProfile(p); setPendingRow(pe); setOffline(false);
     } catch { setOffline(true); setTopics((x) => x ?? []); }
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   // 만드는 중인 리포트가 있으면 5초마다 다시 불러와 %와 완료를 보여 준다
+  // 막 만든 것(아직 서버에 없음)은 3초마다 확인해서 생기면 바로 바꿔 보여 준다
   const anyRunning = reports.some((r) => r.status === "running");
+  const preparing = !!pending && !pending.clarify;
   useFocusEffect(useCallback(() => {
-    if (!anyRunning) return;
-    const t = setInterval(load, 5000);
+    if (!anyRunning && !preparing) return;
+    const t = setInterval(load, preparing ? 3000 : 5000);
     return () => clearInterval(t);
-  }, [anyRunning, load]));
+  }, [anyRunning, preparing, load]));
 
   const unread = reports.filter((r) => r.status === "succeeded" && !r.is_read);
   const latest = (tid: string) => reports.find((r) => r.topic_id === tid);
@@ -103,7 +107,7 @@ export default function Home() {
             })}
             <T v="caption" c={color.text4}>새 리포트 만들기, 물어보기, 설정 바꾸기는 연결되면 다시 할 수 있어요.</T>
           </View>
-        ) : topics && topics.length === 0 ? (
+        ) : topics && topics.length === 0 && !pending ? (
           // ---- 아직 없음 (S_Empty) ----
           <View style={{ gap: 16, paddingTop: 8 }}>
             <Title>{"아직 받는\n리포트가 없어요."}</Title>
@@ -142,6 +146,26 @@ export default function Home() {
             <View style={{ gap: 10 }}>
               <T v="bodyBold" c={color.text3}>내 리포트</T>
               <View style={{ backgroundColor: color.white, borderRadius: radius.cardLg, overflow: "hidden" }}>
+                {pending ? (
+                  <Pressable accessibilityRole="link" disabled={!pending.clarify}
+                    onPress={() => {
+                      const c = pending.clarify!;
+                      clearPending();
+                      router.push({ pathname: "/clarify", params: { request: pending.request, question: c.question, options: JSON.stringify(c.options), hints: JSON.stringify(c.hints) } });
+                    }}
+                    style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(!topics?.length)]}>
+                    <IconTile title={pending.request} size={42} />
+                    <View style={{ flex: 1, gap: 5 }}>
+                      <T v="bodyBold" style={{ fontSize: 16 }} lines={1}>{pending.request}</T>
+                      {pending.clarify
+                        ? <T v="captionBold" c={color.blue}>질문이 하나 있어요 · 눌러서 답하기</T>
+                        : <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                            <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={0.03} label="리포트 준비하는 중" /></View>
+                            <T v="captionBold" c={color.blue}>준비하는 중</T>
+                          </View>}
+                    </View>
+                  </Pressable>
+                ) : null}
                 {(topics ?? []).map((t, i) => {
                   const r = latest(t.id);
                   const running = r?.status === "running";
