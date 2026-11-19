@@ -3,7 +3,7 @@ import { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { color, font, radius, size, space, stageColor, type } from "../theme/tokens";
+import { color, font, radius, size, space, stageColor, type, iconTint } from "../theme/tokens";
 import { Icon, IconName, KakaoLogo, TOPIC_ICONS } from "./Icon";
 
 // ---------- 화면 틀 ----------
@@ -342,12 +342,13 @@ export function CheckBox({ on, label, onPress, children, box, minHeight = 48, st
 }
 
 // 리포트 아이콘 타일 (AI가 고른 아이콘, 없으면 첫 글자)
-export function IconTile({ icon, title, size: s = 44 }: { icon?: string | null; title: string; size?: number }) {
+export function IconTile({ icon, title, size: s = 44, tint }: { icon?: string | null; title: string; size?: number; tint?: string | null }) {
+  const [bg, fg] = iconTint[tint ?? "blue"] ?? iconTint.blue;
   return (
-    <View style={{ width: s, height: s, borderRadius: 12, backgroundColor: color.blueSoft, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: s, height: s, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
       {icon && TOPIC_ICONS.has(icon)
-        ? <Icon name={icon as IconName} size={s * 0.5} stroke={color.blue} />
-        : <Text style={{ fontFamily: font.title, fontSize: s * 0.42, color: color.blue }}>{title.slice(0, 1)}</Text>}
+        ? <Icon name={icon as IconName} size={s * 0.5} stroke={fg} />
+        : <Text style={{ fontFamily: font.title, fontSize: s * 0.42, color: fg }}>{title.slice(0, 1)}</Text>}
     </View>
   );
 }

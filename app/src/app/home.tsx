@@ -179,7 +179,7 @@ export default function Home() {
                         else router.push({ pathname: "/topic/[id]", params: { id: t.id } });
                       }}
                         style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(i >= (topics?.length ?? 0) - 1)]}>
-                        <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} title={t.title} size={42} /></View>
+                        <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} tint={t.icon_color} title={t.title} size={42} /></View>
                         <View style={{ flex: 1, gap: running ? 5 : 2 }}>
                           <T v="bodyBold" c={t.enabled ? color.ink : color.text3} style={{ fontSize: 16 }}>{t.title}</T>
                           {running ? (

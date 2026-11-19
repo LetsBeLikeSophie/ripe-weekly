@@ -4,7 +4,7 @@ import { color } from "../theme/tokens";
 
 export type IconName =
   | "back" | "close" | "mic" | "share" | "chat" | "gear" | "trash" | "check" | "refresh" | "wifiOff"
-  | "plus" | "list" | "lock" | "eye" | "eyeOff" | "copy" | "undo" | "chevronRight" | "chevronDown" | "send"
+  | "plus" | "list" | "lock" | "eye" | "eyeOff" | "copy" | "undo" | "pencil" | "chevronRight" | "chevronDown" | "send"
   | "clock" | "shield"
   // 리포트 아이콘 (AI가 고르는 키와 같은 이름)
   | "cake" | "coffee" | "music" | "house" | "chart" | "shopping-bag" | "flask" | "chip" | "shirt" | "sparkle"
@@ -28,6 +28,7 @@ const paths: Record<IconName, string[]> = {
   eyeOff: ["M3 3l18 18", "M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6", "M9.9 9.9a3 3 0 0 0 4.2 4.2"],
   copy: ["M9 9h11v11H9z", "M5 15H4V4h11v1"],
   undo: ["M9 14L4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3"],
+  pencil: ["M4 20h4L19 9l-4-4L4 16z", "M13 7l4 4"],
   chevronRight: ["M9 6l6 6-6 6"],
   chevronDown: ["M6 9l6 6 6-6"],
   send: ["M5 12h14M13 6l6 6-6 6"],

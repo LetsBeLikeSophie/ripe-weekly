@@ -14,9 +14,9 @@ const LOOK = {
   prompt: { round: radius.sheetLg, top: 14, grab: 44, grabColor: color.grabberDark, dim: color.dimNavy },
 } as const;
 
-export function Sheet({ title, children, footer, onClose, closeX = true, variant = "standard", gap = 14, bottomPad = 14 }: {
+export function Sheet({ title, children, footer, onClose, closeX = true, variant = "standard", gap = 14, bottomPad = 14, tall = false }: {
   title?: string; children?: ReactNode; footer?: ReactNode; onClose?: () => void;
-  closeX?: boolean; variant?: "standard" | "prompt"; gap?: number; bottomPad?: number;
+  closeX?: boolean; variant?: "standard" | "prompt"; gap?: number; bottomPad?: number; tall?: boolean; // tall: 긴 내용 (화면 92%까지, 본문은 안에서 스크롤)
 }) {
   const inset = useSafeAreaInsets();
   const y = useRef(new Animated.Value(600)).current;
@@ -28,7 +28,7 @@ export function Sheet({ title, children, footer, onClose, closeX = true, variant
   return (
     <View style={{ flex: 1, justifyContent: "flex-end" }}>
       <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: l.dim }} />
-      <Animated.View accessibilityViewIsModal style={{ transform: [{ translateY: y }], backgroundColor: color.bg, borderTopLeftRadius: l.round, borderTopRightRadius: l.round,
+      <Animated.View accessibilityViewIsModal style={{ maxHeight: tall ? "92%" : undefined, transform: [{ translateY: y }], backgroundColor: color.bg, borderTopLeftRadius: l.round, borderTopRightRadius: l.round,
         paddingHorizontal: space.screenX, paddingTop: l.top, paddingBottom: Math.max(inset.bottom, 16) + bottomPad, gap }}>
         <View style={{ alignSelf: "center", width: l.grab, height: 5, borderRadius: radius.pill, backgroundColor: l.grabColor }} />
         {title ? (

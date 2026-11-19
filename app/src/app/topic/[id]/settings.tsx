@@ -1,13 +1,13 @@
-// B11 리포트 설정: 켜기, 받는 날, AI 지시문(읽기 전용·복사), 말로 고치기, 바뀐 내역, 삭제
+// B11 리포트 설정 (목록 톱니에서 시트로): 이름·아이콘·색, 켜기, 받는 날, AI 지시문(읽기 전용·복사), 말로 고치기, 바뀐 내역, 삭제
 import { useCallback, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Sheet } from "../../../components/Sheet";
 import * as Clipboard from "expo-clipboard";
-import { Badge, ChoiceCard, divider, IconButton, NavBar, SectionLabel, T, TextButton } from "../../../components/ui";
-import { Icon } from "../../../components/Icon";
+import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, TextButton } from "../../../components/ui";
+import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
-import { color, font, radius, space } from "../../../theme/tokens";
+import { color, font, iconTint, radius } from "../../../theme/tokens";
 import { getTopic, listPromptVersions, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { DAYS, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
 
@@ -17,29 +17,75 @@ const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Men
 
 export default function TopicSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const inset = useSafeAreaInsets();
   const [t, setT] = useState<Topic | null>(null);
   const [log, setLog] = useState<PromptVersion[]>([]);
   const [whenOpen, setWhenOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fix, setFix] = useState("");
+  const [look, setLook] = useState(false); // 아이콘·색 고르기 펼침
+  const [name, setName] = useState<string | null>(null); // 이름 고치는 중
 
   const load = useCallback(() => { getTopic(id).then(setT); listPromptVersions(id).then(setLog); }, [id]);
   useFocusEffect(load);
-  if (!t) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  if (!t) return <Sheet tall closeX={false}><View style={{ height: 240 }} /></Sheet>;
 
   const c = parseCron(t.cron);
-  const save = async (patch: Partial<Topic>) => { setT({ ...t, ...patch }); await updateTopic(id, patch as any); };
+  const save = async (patch: Partial<Topic> & { icon_source?: string }) => { setT({ ...t, ...patch }); await updateTopic(id, patch as any); };
+  const saveName = () => {
+    const v = (name ?? "").trim().slice(0, 60);
+    setName(null);
+    if (v && v !== t.title) save({ title: v });
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
-      <NavBar label="지난 리포트로" style={{ paddingBottom: 4 }} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 0, paddingBottom: inset.bottom + 28, gap: 16 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 34, lineHeight: 38, color: t.enabled ? color.blue : "#9A9A9A", flex: 1 }}>{t.title}</Text>
+    <Sheet tall closeX={false} gap={10}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingTop: 6, paddingBottom: 8, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="아이콘·색 바꾸기" accessibilityState={{ expanded: look }} onPress={() => setLook(!look)}>
+            <IconTile icon={t.icon} tint={t.icon_color} title={t.title} size={52} />
+            <View style={{ position: "absolute", right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: color.white, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: color.line }}>
+              <Icon name="pencil" size={12} stroke={color.text3} width={2.2} />
+            </View>
+          </Pressable>
+          {name != null ? (
+            <TextInput accessibilityLabel="리포트 이름" value={name} onChangeText={setName} autoFocus maxLength={60} returnKeyType="done" onSubmitEditing={saveName} onBlur={saveName}
+              style={{ flex: 1, minWidth: 0, fontFamily: font.title, fontSize: 28, lineHeight: 34, color: color.blue, borderBottomWidth: 2, borderColor: color.blue, paddingVertical: 2 }} />
+          ) : (
+            <Pressable accessibilityRole="button" accessibilityLabel={`이름 바꾸기: ${t.title}`} onPress={() => setName(t.title)} style={{ flex: 1 }}>
+              <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 28, lineHeight: 34, color: t.enabled ? color.blue : "#9A9A9A" }}>{t.title}</Text>
+            </Pressable>
+          )}
           <Switch on={t.enabled} onChange={(v) => save({ enabled: v })} label={`${t.title} 리포트 켜기`} />
         </View>
+
+        {look ? (
+          <View style={{ backgroundColor: color.white, borderRadius: 16, padding: 14, gap: 14 }}>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              {Object.entries(iconTint).map(([k, [, fg]]) => {
+                const on = (t.icon_color ?? "blue") === k;
+                return (
+                  <Pressable key={k} accessibilityRole="radio" accessibilityLabel={`색 ${k}`} accessibilityState={{ selected: on }} onPress={() => save({ icon_color: k })}
+                    style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: on ? 2 : 0, borderColor: color.ink }}>
+                    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: fg }} />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {[...TOPIC_ICONS].map((ic) => {
+                const on = t.icon === ic;
+                const [bg, fg] = iconTint[t.icon_color ?? "blue"] ?? iconTint.blue;
+                return (
+                  <Pressable key={ic} accessibilityRole="radio" accessibilityLabel={`아이콘 ${ic}`} accessibilityState={{ selected: on }} onPress={() => save({ icon: ic, icon_source: "user" })}
+                    style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? fg : bg }}>
+                    <Icon name={ic as IconName} size={22} stroke={on ? color.white : fg} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <View style={{ backgroundColor: color.white, borderRadius: 16 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: whenOpen }} onPress={() => setWhenOpen(!whenOpen)}
@@ -136,6 +182,6 @@ export default function TopicSettings() {
 
         <TextButton label="리포트 삭제" c={color.red} align="flex-start" onPress={() => router.push({ pathname: "/delete-topic", params: { id, title: t.title } })} />
       </ScrollView>
-    </View>
+    </Sheet>
   );
 }

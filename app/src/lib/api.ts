@@ -16,7 +16,7 @@ export type Report = {
 };
 export type Topic = {
   id: string; title: string; user_request: string; prompt: string; cron: string; timezone: string; enabled: boolean;
-  next_run_at: string | null; last_run_at: string | null; icon: string | null; summary_tags: string[]; depth: string; regions: string[];
+  next_run_at: string | null; last_run_at: string | null; icon: string | null; icon_color: string | null; summary_tags: string[]; depth: string; regions: string[];
 };
 export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "expired"; trial_ends_at: string | null; channels: string[] };
 
@@ -103,7 +103,7 @@ export async function getTopic(id: string): Promise<Topic | null> {
   const { data } = await db().from("topics").select("*").eq("id", id).maybeSingle();
   return data as Topic | null;
 }
-export async function updateTopic(id: string, patch: Partial<Pick<Topic, "enabled" | "cron" | "timezone" | "title" | "icon">>) {
+export async function updateTopic(id: string, patch: Partial<Pick<Topic, "enabled" | "cron" | "timezone" | "title" | "icon" | "icon_color">> & { icon_source?: string }) {
   const { error } = await db().from("topics").update(patch).eq("id", id);
   if (error) throw error;
 }

@@ -28,6 +28,16 @@ export const color = {
   barIdle: "#D5DCEC",
 } as const;
 
+// 리포트 아이콘 색: [바탕, 아이콘]. 사용자가 고른다 (없으면 blue)
+export const iconTint: Record<string, [string, string]> = {
+  blue: [color.blueSoft, color.blue],
+  green: ["#E3F1E6", "#2F7D4A"],
+  orange: ["#FFE3C2", "#C2551A"],
+  red: ["#FFD1D1", "#B42318"],
+  purple: ["#ECE3F7", "#6B44A8"],
+  gray: ["#ECECE6", "#555555"],
+};
+
 // 단계별 색 (목업 리포트 화면): [태그 배경, 태그 글자, 막대·점]
 export const stageColor: Record<string, [string, string, string]> = {
   new: [color.blueSoft, color.blue, color.blue],
