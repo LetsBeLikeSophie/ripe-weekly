@@ -56,10 +56,11 @@ export default function Create() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
-      <Screen scroll style={{ gap: 20 }} footer={
+      {/* 아래 탭이 있을 땐 버튼을 띄우지 않고 입력칸 바로 아래에 둔다 (글을 가리지 않게) */}
+      <Screen scroll style={{ gap: 20 }} footer={hasTopics ? undefined :
         <>
-          <View style={{ flexDirection: "row" }}><Button label={hasTopics ? "리포트 만들기" : "첫 리포트 받아 보기"} onPress={submit} loading={busy} disabled={!text.trim()} /></View>
-          {!hasTopics ? <T v="caption" c={color.text3} style={{ textAlign: "center" }}>무료로 1번 받아 볼 수 있어요</T> : null}
+          <View style={{ flexDirection: "row" }}><Button label="첫 리포트 받아 보기" onPress={submit} loading={busy} disabled={!text.trim()} /></View>
+          <T v="caption" c={color.text3} style={{ textAlign: "center" }}>무료로 1번 받아 볼 수 있어요</T>
         </>
       }>
         <View style={{ marginTop: 8, marginLeft: -10 }}>
@@ -87,6 +88,7 @@ export default function Create() {
               <T v="smallBold" c={color.white}>듣고 있어요… 편하게 말해 주세요</T>
             </View>
           ) : null}
+          {hasTopics ? <View style={{ flexDirection: "row" }}><Button label="리포트 만들기" onPress={submit} loading={busy} disabled={!text.trim()} /></View> : null}
         </View>
 
         <View style={{ gap: 10 }}>
