@@ -130,7 +130,18 @@ Deno.serve(async (req) => {
       return t;
     });
 
-    return json({ topic, next_run_at: nextRun(cron, tz).toISOString() });
+    // 설정을 만들면 서버가 바로 첫 리포트를 시작한다 (만드는 중 화면을 떠나도 끝까지 만든다)
+    let run: { report_id?: string; code?: string } = {};
+    try {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ripe-run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: req.headers.get("Authorization") ?? "" },
+        body: JSON.stringify({ topic_id: topic.id }),
+      });
+      run = await r.json().catch(() => ({}));
+    } catch (e) { console.error("start run", e); }
+
+    return json({ topic, next_run_at: nextRun(cron, tz).toISOString(), report_id: run.report_id ?? null, code: run.code ?? null });
   } catch (e) {
     console.error(e);
     return json({ error: "리포트 설정을 만들지 못했어요. 한 번 더 눌러 주세요" }, 500);

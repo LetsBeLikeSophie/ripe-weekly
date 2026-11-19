@@ -8,6 +8,9 @@ import { color, font, radius } from "../theme/tokens";
 import { listTopics } from "../lib/api";
 import { useVoice } from "../lib/voice";
 import { supabase } from "../lib/supabase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const DRAFT = "ripe.createDraft"; // 다른 화면에 갔다 와도 적던 글을 그대로
 
 const EXAMPLES = [
   "카페 창업 준비 중, 디저트·음료 트렌드",
@@ -34,6 +37,11 @@ export default function Create() {
   const [err, setErr] = useState<string | null>(null);
   const [hasTopics, setHasTopics] = useState(false);
 
+  // 적던 글: 열 때 불러오고, 바뀔 때마다 저장. 만들기를 누르면 지운다
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { AsyncStorage.getItem(DRAFT).then((d) => { if (d) setText((t) => t || d); }).finally(() => setLoaded(true)); }, []);
+  useEffect(() => { if (loaded) AsyncStorage.setItem(DRAFT, text).catch(() => {}); }, [text, loaded]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { if (data.session) listTopics().then((t) => setHasTopics(t.length > 0)).catch(() => {}); });
   }, []);
@@ -42,6 +50,7 @@ export default function Create() {
   const submit = () => {
     if (!text.trim()) return;
     setErr(null);
+    AsyncStorage.removeItem(DRAFT).catch(() => {});
     router.push({ pathname: "/generating", params: { request: text.trim(), first: hasTopics ? "0" : "1" } });
   };
 
