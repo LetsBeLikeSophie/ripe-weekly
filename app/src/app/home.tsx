@@ -1,14 +1,17 @@
 // B07 리포트 탭 (없으면 S_Empty, 연결이 끊기면 S_Offline 알림)
-import { useCallback, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Image, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomNav, Button, Chip, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
-import { Icon } from "../components/Icon";
+import { BottomNav, Button, Chip, divider, Hand, IconTile, ProgressBar, T, Title } from "../components/ui";
+import { Dot, Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
+import { RipeMarkSolid } from "../components/RipeMark";
 import { color, font, radius, space } from "../theme/tokens";
 import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
 import { monthDay, scheduleLabel } from "../lib/format";
+import { supabase } from "../lib/supabase";
+import { clearPending, getPending, Pending } from "../lib/pending";
 
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "릴스·숏폼"];
 
@@ -19,16 +22,39 @@ export default function Home() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [initial, setInitial] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [pending, setPendingRow] = useState<Pending | null>(null); // 만들기를 막 눌러 아직 서버에 안 생긴 것
+
+  // 프로필 동그라미: 카카오·구글 프로필 사진 → 없으면 이름 첫 글자 → 없으면 Ripe 마크
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const m = (data.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const name = [m.name, m.full_name, m.nickname, m.user_name, m.preferred_username].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+      const pic = [m.avatar_url, m.picture].find((v) => typeof v === "string" && /^https:\/\//.test(v)) as string | undefined;
+      setInitial(name ? Array.from(name.trim())[0] : null);
+      setPhoto(pic ?? null);
+    }).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [t, r, p] = await Promise.all([listTopics(), listReports(), getProfile()]);
-      setTopics(t); setReports(r); setProfile(p); setOffline(false);
+      const [t, r, p, pe] = await Promise.all([listTopics(), listReports(), getProfile(), getPending()]);
+      setTopics(t); setReports(r); setProfile(p); setPendingRow(pe); setOffline(false);
     } catch { setOffline(true); setTopics((x) => x ?? []); }
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // 만드는 중인 리포트가 있으면 5초마다 다시 불러와 %와 완료를 보여 준다
+  // 막 만든 것(아직 서버에 없음)은 3초마다 확인해서 생기면 바로 바꿔 보여 준다
+  const anyRunning = reports.some((r) => r.status === "running");
+  const preparing = !!pending && !pending.clarify;
+  useFocusEffect(useCallback(() => {
+    if (!anyRunning && !preparing) return;
+    const t = setInterval(load, preparing ? 3000 : 5000);
+    return () => clearInterval(t);
+  }, [anyRunning, preparing, load]));
 
   const unread = reports.filter((r) => r.status === "succeeded" && !r.is_read);
   const latest = (tid: string) => reports.find((r) => r.topic_id === tid);
@@ -41,19 +67,20 @@ export default function Home() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {trialDays != null ? (
             <Pressable accessibilityRole="link" onPress={() => router.push("/paywall")} style={{ borderWidth: 1.5, borderColor: color.blue, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <T v="micro" style={{ fontFamily: font.bodyBold }}>무료 체험 {trialDays}일 남음</T>
+              <T v="microBold">무료 체험 {trialDays}일 남음</T>
             </Pressable>
           ) : null}
           <Pressable accessibilityRole="link" accessibilityLabel="프로필" onPress={() => router.push("/profile")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
             <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="sparkle" size={16} stroke={color.white} />
+              {photo ? <Image source={{ uri: photo }} onError={() => setPhoto(null)} style={{ width: 34, height: 34, borderRadius: 17 }} accessibilityIgnoresInvertColors />
+                : initial ? <Text style={{ fontFamily: font.title, fontSize: 16, color: color.white }}>{initial}</Text> : <RipeMarkSolid size={18} />}
             </View>
           </Pressable>
         </View>
       </View>
 
       {offline ? (
-        <View accessibilityRole="alert" style={{ marginHorizontal: space.screenX, marginTop: 6, backgroundColor: color.ink, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View accessibilityRole="alert" style={{ marginHorizontal: space.screenX, marginTop: 14, backgroundColor: color.ink, borderRadius: radius.pill, paddingLeft: 16, paddingRight: 4, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Icon name="wifiOff" size={18} stroke={color.white} />
           <T v="small" c={color.white} style={{ flex: 1 }} lines={1}>인터넷이 끊겼어요</T>
           <Pressable accessibilityRole="button" accessibilityLabel="다시 연결" onPress={load} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}>
@@ -64,7 +91,23 @@ export default function Home() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screenX, paddingTop: 10, paddingBottom: 16, gap: 22, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={color.blue} />}>
-        {topics && topics.length === 0 && !offline ? (
+        {offline ? (
+          // ---- 연결 끊김 (S_Offline): 이미 받아 둔 리포트만 ----
+          <View style={{ gap: 10, paddingTop: 8 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: font.hand, fontSize: 22, lineHeight: 24, color: color.blue }}>받아 둔 리포트</Text>
+            {reports.filter((r) => r.status === "succeeded").map((r) => {
+              const t = topics?.find((x) => x.id === r.topic_id);
+              return (
+                <Pressable key={r.id} accessibilityRole="link" onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
+                  style={{ backgroundColor: color.white, borderRadius: radius.card, paddingVertical: 14, paddingHorizontal: 16, gap: 4 }}>
+                  <T v="micro" c={color.text4}>{t?.title ? `${t.title} · ` : ""}{monthDay(r.finished_at ?? r.created_at)}</T>
+                  <T v="bodyBold" style={{ fontSize: 16 }}>{r.title}</T>
+                </Pressable>
+              );
+            })}
+            <T v="caption" c={color.text4}>새 리포트 만들기, 물어보기, 설정 바꾸기는 연결되면 다시 할 수 있어요.</T>
+          </View>
+        ) : topics && topics.length === 0 && !pending ? (
           // ---- 아직 없음 (S_Empty) ----
           <View style={{ gap: 16, paddingTop: 8 }}>
             <Title>{"아직 받는\n리포트가 없어요."}</Title>
@@ -90,8 +133,8 @@ export default function Home() {
                   return (
                     <Pressable key={r.id} accessibilityRole="link" accessibilityLabel={`안 읽음. ${t?.title}. ${r.title}`} onPress={() => router.push({ pathname: "/report/[id]", params: { id: r.id } })}
                       style={{ backgroundColor: color.blue, borderRadius: radius.cardLg, paddingVertical: 18, paddingRight: 18, paddingLeft: 34, gap: 6 }}>
-                      <View style={{ position: "absolute", left: 16, top: 24, width: 9, height: 9, borderRadius: 5, backgroundColor: "#FFD8A8" }} />
-                      <T v="caption" c={color.white} style={{ fontFamily: font.bodyBold, opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
+                      <View style={{ position: "absolute", left: 16, top: 24 }}><Dot size={9} fill="#FFD8A8" /></View>
+                      <T v="captionBold" c={color.white} style={{ opacity: 0.92 }}>{t?.title} · {monthDay(r.finished_at ?? r.created_at)}</T>
                       <Text style={{ fontFamily: font.title, fontSize: 26, lineHeight: 29, color: color.white }}>{r.title}</Text>
                       <T v="micro" c={color.white} style={{ opacity: 0.9 }}>3분이면 다 봐요</T>
                     </Pressable>
@@ -103,27 +146,56 @@ export default function Home() {
             <View style={{ gap: 10 }}>
               <T v="bodyBold" c={color.text3}>내 리포트</T>
               <View style={{ backgroundColor: color.white, borderRadius: radius.cardLg, overflow: "hidden" }}>
+                {pending ? (
+                  <Pressable accessibilityRole="link" disabled={!pending.clarify}
+                    onPress={() => {
+                      const c = pending.clarify!;
+                      clearPending();
+                      router.push({ pathname: "/clarify", params: { request: pending.request, question: c.question, options: JSON.stringify(c.options), hints: JSON.stringify(c.hints) } });
+                    }}
+                    style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(!topics?.length)]}>
+                    <IconTile title={pending.request} size={42} />
+                    <View style={{ flex: 1, gap: 5 }}>
+                      <T v="bodyBold" style={{ fontSize: 16 }} lines={1}>{pending.request}</T>
+                      {pending.clarify
+                        ? <T v="captionBold" c={color.blue}>질문이 하나 있어요 · 눌러서 답하기</T>
+                        : <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                            <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={0.03} label="리포트 준비하는 중" /></View>
+                            <T v="captionBold" c={color.blue}>준비하는 중</T>
+                          </View>}
+                    </View>
+                  </Pressable>
+                ) : null}
                 {(topics ?? []).map((t, i) => {
                   const r = latest(t.id);
                   const running = r?.status === "running";
                   const pct = running && r?.started_at ? Math.min(95, Math.round(((Date.now() - +new Date(r.started_at)) / 80000) * 100)) : 0;
                   return (
                     <SwipeRow key={t.id} label={t.title} onDelete={() => router.push({ pathname: "/delete-topic", params: { id: t.id, title: t.title } })}>
-                      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/topic/[id]", params: { id: t.id } })}
-                        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14, borderBottomWidth: i < (topics?.length ?? 0) - 1 ? 1 : 0, borderColor: color.divider }}>
-                        <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} title={t.title} size={42} /></View>
+                      <Pressable accessibilityRole="link" onPress={() => {
+                        // 최신 리포트를 바로 연다. 아직 없으면(첫 리포트 만드는 중 등) 주제 화면으로
+                        const done = reports.find((x) => x.topic_id === t.id && x.status === "succeeded");
+                        if (done) router.push({ pathname: "/report/[id]", params: { id: done.id } });
+                        else router.push({ pathname: "/topic/[id]", params: { id: t.id } });
+                      }}
+                        style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(i >= (topics?.length ?? 0) - 1)]}>
+                        <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} tint={t.icon_color} title={t.title} size={42} /></View>
                         <View style={{ flex: 1, gap: running ? 5 : 2 }}>
                           <T v="bodyBold" c={t.enabled ? color.ink : color.text3} style={{ fontSize: 16 }}>{t.title}</T>
                           {running ? (
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                               <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={pct / 100} label="이번 주 리포트 만드는 중" /></View>
-                              <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>만드는 중 {pct}%</T>
+                              <T v="captionBold" c={color.blue}>만드는 중 {pct}%</T>
                             </View>
                           ) : (
                             <T v="caption" c={t.enabled ? color.text3 : color.text4}>{t.enabled ? `${scheduleLabel(t.cron).split(" · ")[0]} · 다음은 ${monthDay(t.next_run_at)}` : "쉬는 중"}</T>
                           )}
                         </View>
-                        <Icon name="chevronRight" size={18} stroke={color.text4} />
+                        <Pressable accessibilityRole="link" accessibilityLabel={`${t.title} 설정`} hitSlop={6}
+                          onPress={() => router.push({ pathname: "/topic/[id]/settings", params: { id: t.id } })}
+                          style={{ width: 40, height: 40, marginRight: -8, alignItems: "center", justifyContent: "center" }}>
+                          <Icon name="gear" size={18} stroke={color.text4} />
+                        </Pressable>
                       </Pressable>
                     </SwipeRow>
                   );

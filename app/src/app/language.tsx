@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { Sheet } from "../components/Sheet";
-import { CheckCircle, T } from "../components/ui";
+import { CheckCircle, divider, T } from "../components/ui";
 import { color, radius } from "../theme/tokens";
 import { getProfile, updateProfile } from "../lib/api";
 
@@ -18,7 +18,7 @@ export default function Language() {
       <View style={{ backgroundColor: color.white, borderRadius: radius.card, paddingHorizontal: 16 }} accessibilityRole="radiogroup">
         {LANGS.map((l, i) => (
           <Pressable key={l.id} accessibilityRole="radio" accessibilityState={{ checked: cur === l.id }} onPress={() => pick(l.id)}
-            style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, borderBottomWidth: i < LANGS.length - 1 ? 1 : 0, borderColor: color.divider }}>
+            style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }, divider(i === LANGS.length - 1)]}>
             <View style={{ flex: 1 }}>
               <T v="bodyBold">{l.name}</T>
               <T v="caption" c={color.text4}>{l.sub}</T>

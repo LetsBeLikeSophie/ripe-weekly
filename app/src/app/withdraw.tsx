@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { router } from "expo-router";
-import { ButtonPair, Card, Screen, T, Title, TopBar } from "../components/ui";
+import { B, ButtonPair, Card, Screen, T, Title, TopBar } from "../components/ui";
 import { color, font } from "../theme/tokens";
 import { withdraw } from "../lib/api";
 import { manageSubscriptionUrl } from "../lib/store";
@@ -21,12 +21,14 @@ export default function Withdraw() {
         }} />
       </View>
     }>
-      <Title color={color.red} style={{ marginTop: 20 }}>{"정말\n탈퇴할까요?"}</Title>
-      <T c={color.text3} style={{ marginTop: 14 }}>리포트 설정, 받은 리포트, 질문, 기억한 내 상황이 <Text style={{ fontFamily: font.bodyBold, color: color.ink }}>바로 지워져요.</Text> 결제 기록만 법에 따라 5년 보관돼요.</T>
-      <Card tone="soft" style={{ marginTop: 20, gap: 4 }}>
-        <T v="bodyBold">구독은 해지하셨나요?</T>
-        <T v="small" c={color.text3}>탈퇴해도 구독은 자동으로 해지되지 않아요. <Text accessibilityRole="link" onPress={() => Linking.openURL(manageSubscriptionUrl())} style={{ color: color.blue, fontFamily: font.bodyBold, textDecorationLine: "underline" }}>구독 해지하러 가기</Text></T>
+      <Title style={{ marginTop: 8 }}>{"정말\n탈퇴할까요?"}</Title>
+      <Card style={{ paddingVertical: 14, gap: 8 }}>
+        <T>리포트 설정, 받은 리포트, 질문, 기억한 내 상황이 <B>바로 지워져요.</B></T>
+        <T>결제 기록만 법에 따라 5년 보관돼요.</T>
       </Card>
+      <View style={{ backgroundColor: color.redSoft, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
+        <T v="small" c={color.redInk} style={{ lineHeight: 22 }}><B>구독은 해지하셨나요?</B> 탈퇴해도 구독은 자동으로 해지되지 않아요. <Text accessibilityRole="link" onPress={() => Linking.openURL(manageSubscriptionUrl())} style={{ fontFamily: font.bodyBold, textDecorationLine: "underline" }}>구독 해지하러 가기</Text></T>
+      </View>
     </Screen>
   );
 }

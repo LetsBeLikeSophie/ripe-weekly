@@ -1,9 +1,9 @@
 // S_Terms: 이용약관 · 개인정보 처리방침 (전문은 법무 검토 후 교체. 지금은 요약본)
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Screen, T, TopBar } from "../components/ui";
-import { color, font, radius } from "../theme/tokens";
+import { Screen, Segmented, T, TopBar } from "../components/ui";
+import { color } from "../theme/tokens";
 import { DOC_VERSION } from "../lib/api";
 
 const DOCS = {
@@ -28,24 +28,20 @@ export default function Terms() {
   const [tab, setTab] = useState<"terms" | "privacy">(t0 === "privacy" ? "privacy" : "terms");
   const d = DOCS[tab];
   return (
-    <Screen scroll top={<TopBar title="약관" label="돌아가기" />}>
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 6, backgroundColor: color.white, borderRadius: radius.pill, padding: 4 }}>
-        {(Object.keys(DOCS) as ("terms" | "privacy")[]).map((k) => (
-          <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)}
-            style={{ flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: tab === k ? color.blue : "transparent" }}>
-            <T v="smallBold" c={tab === k ? color.white : color.ink}>{DOCS[k].label}</T>
-          </Pressable>
-        ))}
+    <Screen scroll top={
+      <View>
+        <TopBar title="약관" label="돌아가기" />
+        <Segmented value={tab} onChange={setTab} style={{ marginTop: 4 }}
+          options={(Object.keys(DOCS) as ("terms" | "privacy")[]).map((k) => ({ value: k, label: DOCS[k].label }))} />
       </View>
-      <T v="caption" c={color.text4} style={{ marginTop: 12 }}>버전 {DOC_VERSION}</T>
-      <View style={{ gap: 16, marginTop: 10 }}>
-        {d.body.map((s) => (
-          <View key={s.h} style={{ gap: 4 }}>
-            <T v="bodyBold" style={{ fontFamily: font.bodyBold }}>{s.h}</T>
-            <T v="small" c={color.text2} style={{ lineHeight: 22 }}>{s.p}</T>
-          </View>
-        ))}
-      </View>
+    } style={{ paddingTop: 16 }}>
+      <T v="micro" c={color.text4}>버전 {DOC_VERSION}</T>
+      {d.body.map((s) => (
+        <View key={s.h} style={{ gap: 6 }}>
+          <T v="bodyBold" style={{ fontSize: 16 }}>{s.h}</T>
+          <T v="small" c={color.text2} style={{ lineHeight: 23 }}>{s.p}</T>
+        </View>
+      ))}
     </Screen>
   );
 }

@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Sheet } from "../components/Sheet";
-import { Button, CheckBox, T, TextButton } from "../components/ui";
-import { color, font, radius } from "../theme/tokens";
+import { B, Badge, CheckBox, SocialButton, T, Title } from "../components/ui";
+import { color } from "../theme/tokens";
 import { loginWith } from "../lib/auth";
 
 export default function Login() {
@@ -24,36 +24,42 @@ export default function Login() {
     } finally { setBusy(null); }
   };
 
+  // 시안 시트: 둥근 28, 손잡이, 제목 줄에 닫기 없음 (바깥을 누르면 닫힘)
   return (
-    <Sheet title="매주 받아 볼까요?">
-      <T v="small" c={color.text2} style={{ marginTop: -6 }}>로그인하면 <Text style={{ fontFamily: font.bodyBold }}>매주 화요일 아침 8시</Text>에 보내 드려요. 요일이나 받는 곳은 나중에 설정에서 바꿀 수 있어요.</T>
-      <View style={{ alignSelf: "flex-start", backgroundColor: color.blueSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-        <T v="micro" c={color.blue} style={{ fontFamily: font.bodyBold }}>AI가 만드는 리포트예요</T>
+    <Sheet variant="prompt" gap={16}>
+      <View style={{ gap: 6 }}>
+        <Title size="sheetTitle" color={color.ink}>매주 받아 볼까요?</Title>
+        <T v="small" c={color.text3} style={{ lineHeight: 22 }}>로그인하면 <B c={color.ink}>매주 화요일 아침 8시</B>에 보내 드려요.{"\n"}요일이나 받는 곳은 나중에 설정에서 바꿀 수 있어요.</T>
+        <Badge size="md" label="AI가 만드는 리포트예요" style={{ alignSelf: "flex-start" }} />
       </View>
 
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row" }}><Button kind="kakao" label="카카오로 시작 · 카톡으로도 받기" disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} /></View>
-        <View style={{ flexDirection: "row" }}><Button kind="google" label="Google로 시작" disabled={!req} loading={busy === "google"} onPress={() => go("google")} /></View>
+        <SocialButton kind="kakao" label="카카오로 시작" disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} />
+        <SocialButton kind="google" label="Google로 시작" disabled={!req} loading={busy === "google"} onPress={() => go("google")} />
       </View>
 
-      <View>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <View style={{ flex: 1 }}><CheckBox on={req} onPress={() => setReq(!req)} label="만 14세 이상이고, 필수 약관에 모두 동의" /></View>
-          <TextButton label={more ? "접기" : "자세히"} onPress={() => setMore(!more)} />
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
+          <CheckBox on={req} onPress={() => setReq(!req)} box={{ size: 22, round: 5, mark: 22 * 0.65 }} minHeight={44} style={{ flex: 1 }}>
+            <T v="smallBold" style={{ flex: 1 }}>만 14세 이상이고, 필수 약관에 모두 동의</T>
+          </CheckBox>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} hitSlop={6} style={{ minHeight: 36, justifyContent: "center" }}>
+            <T v="micro" c={color.text4} style={{ textDecorationLine: "underline" }}>{more ? "접기" : "자세히"}</T>
+          </Pressable>
         </View>
         {more ? (
-          <View style={{ paddingLeft: 36, gap: 6, paddingBottom: 6 }}>
-            <T v="caption" c={color.text3}>만 14세 이상이에요</T>
+          <View style={{ paddingLeft: 32, paddingTop: 4, paddingBottom: 8, gap: 6 }}>
+            <T v="micro" c={color.text3}>만 14세 이상이에요</T>
             {["이용약관", "개인정보 처리방침", "개인정보 국외 이전 (AI가 리포트를 만들 때 해외 서버를 써요)"].map((x) => (
-              <Pressable key={x} accessibilityRole="link" onPress={() => router.push("/terms")}>
-                <T v="caption" c={color.text3}>{x} · <Text style={{ textDecorationLine: "underline" }}>보기</Text></T>
+              <Pressable key={x} accessibilityRole="link" onPress={() => router.push({ pathname: "/terms", params: { tab: x === "이용약관" ? "terms" : "privacy" } })}>
+                <T v="micro" c={color.text3}>{x} · <Text style={{ textDecorationLine: "underline" }}>보기</Text></T>
               </Pressable>
             ))}
-            <T v="caption" c={color.text3}>리포트는 AI가 웹 글을 읽고 만들어요. 틀린 내용이 있을 수 있어요</T>
+            <T v="micro" c={color.text3}>리포트는 AI가 웹 글을 읽고 만들어요. 틀린 내용이 있을 수 있어요</T>
           </View>
         ) : null}
-        <CheckBox on={improve} onPress={() => setImprove(!improve)}>
-          <T v="caption" c={color.text3} style={{ flex: 1 }}>(선택) 읽은 기록으로 내 리포트를 더 정확하게 · 광고엔 안 써요</T>
+        <CheckBox on={improve} onPress={() => setImprove(!improve)} box={{ size: 20, round: 5, mark: 20 * 0.65 }} minHeight={40}>
+          <T v="caption" c={color.text2} style={{ flex: 1 }}>(선택) 읽은 기록으로 내 리포트를 더 정확하게 · 광고엔 안 써요</T>
         </CheckBox>
       </View>
     </Sheet>

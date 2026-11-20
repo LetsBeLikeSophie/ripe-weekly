@@ -197,6 +197,16 @@ export function languageOk(text: string, code: string) {
   return (text.match(CJK) ?? []).length / letters <= 0.05;
 }
 
+// 짧은 화면 글(제목·태그·지시문)에 다른 문자가 한 글자라도 섞였는지. 한국어에 한자·가나, 라틴 문자 언어에 한중일 글자
+const STRAY: Record<string, RegExp> = { ko: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u };
+export function hasStrayScript(text: string, code: string) {
+  const c = (code || "en").slice(0, 2).toLowerCase();
+  if (c === "ja" || c === "zh") return false;
+  if (STRAY[c]) return STRAY[c].test(text);
+  if (SCRIPT[c]) return false;
+  return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
+}
+
 // 검색 결과 블록에서 실제로 읽은 문서 수·출처 수 세기
 export function domainOf(url: string) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return ""; }

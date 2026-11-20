@@ -16,7 +16,7 @@ export type Report = {
 };
 export type Topic = {
   id: string; title: string; user_request: string; prompt: string; cron: string; timezone: string; enabled: boolean;
-  next_run_at: string | null; last_run_at: string | null; icon: string | null; summary_tags: string[]; depth: string; regions: string[];
+  next_run_at: string | null; last_run_at: string | null; icon: string | null; icon_color: string | null; summary_tags: string[]; depth: string; regions: string[];
 };
 export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "expired"; trial_ends_at: string | null; channels: string[] };
 
@@ -48,16 +48,23 @@ export async function isAnonymous() {
 }
 
 // 카카오·구글: 익명 계정이면 그 계정에 연결(linkIdentity), 아니면 그냥 로그인
-export async function signInWith(provider: "kakao" | "google", redirectTo: string) {
+// plain=true: 이미 다른 계정에 붙은 카카오·구글이면 연결 대신 그 계정으로 로그인
+export async function signInWith(provider: "kakao" | "google", redirectTo: string, plain = false) {
   const anon = await isAnonymous();
   const opts = { redirectTo, skipBrowserRedirect: Platform.OS !== "web", scopes: provider === "kakao" ? "talk_message" : undefined };
-  const res = anon ? await supabase.auth.linkIdentity({ provider, options: opts }) : await supabase.auth.signInWithOAuth({ provider, options: opts });
+  const res = anon && !plain ? await supabase.auth.linkIdentity({ provider, options: opts }) : await supabase.auth.signInWithOAuth({ provider, options: opts });
   if (res.error) throw res.error;
   return res.data?.url ?? null;
 }
 
 export async function signOut() {
   await supabase.auth.signOut();
+}
+
+// ---------- 의견 보내기 (주간으로 모아 운영자가 읽는다) ----------
+export async function sendAppFeedback(body: string, screen?: string) {
+  const { error } = await db().from("app_feedback").insert({ body: body.slice(0, 2000), screen: screen ?? null });
+  if (error) throw error;
 }
 
 // ---------- 동의 ----------
@@ -69,7 +76,7 @@ export async function saveConsents(kinds: { kind: string; agreed: boolean }[]) {
 }
 
 // ---------- 리포트 설정 ----------
-export type CreateResult = { clarify?: { question: string; options: string[] }; topic?: Pick<Topic, "id" | "title" | "icon" | "summary_tags" | "cron">; error?: string; code?: string };
+export type CreateResult = { clarify?: { question: string; options: string[]; hints?: string[] }; topic?: Pick<Topic, "id" | "title" | "icon" | "summary_tags" | "cron">; error?: string; code?: string };
 export async function createTopic(request: string, clarification_answer?: string): Promise<CreateResult> {
   await ensureSession();
   const { data, error } = await supabase.functions.invoke("ripe-create", { body: { request, clarification_answer } });
@@ -96,7 +103,7 @@ export async function getTopic(id: string): Promise<Topic | null> {
   const { data } = await db().from("topics").select("*").eq("id", id).maybeSingle();
   return data as Topic | null;
 }
-export async function updateTopic(id: string, patch: Partial<Pick<Topic, "enabled" | "cron" | "timezone" | "title" | "icon">>) {
+export async function updateTopic(id: string, patch: Partial<Pick<Topic, "enabled" | "cron" | "timezone" | "title" | "icon" | "icon_color">> & { icon_source?: string }) {
   const { error } = await db().from("topics").update(patch).eq("id", id);
   if (error) throw error;
 }
@@ -170,8 +177,8 @@ export async function applyFix(topic_id: string, preview_id: string) {
   const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, apply: preview_id } });
   if (error) throw new Error(await readError(error));
 }
-export async function revertPrompt(topic_id: string, version_id: string) {
-  const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, revert_to: version_id } });
+export async function revertPrompt(topic_id: string, version_id: string, undo?: string) {
+  const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, revert_to: version_id, undo } });
   if (error) throw new Error(await readError(error));
 }
 
@@ -184,12 +191,13 @@ export async function getConsents(): Promise<Record<string, boolean>> {
 }
 
 // ---------- 물어보기 ----------
-export type AskMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
+export type AskSource = { title: string; url: string };
+export type AskMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string; sources?: AskSource[] | null };
 export async function listAsk(report_id: string): Promise<AskMessage[]> {
-  const { data } = await db().from("ask_messages").select("id, role, content, created_at").eq("report_id", report_id).order("created_at");
+  const { data } = await db().from("ask_messages").select("id, role, content, created_at, sources").eq("report_id", report_id).order("created_at");
   return (data ?? []) as AskMessage[];
 }
-export async function ask(report_id: string, question: string): Promise<{ answer?: string; remaining?: number; suggestions?: string[]; error?: string; code?: string }> {
+export async function ask(report_id: string, question: string): Promise<{ answer?: string; sources?: AskSource[]; remaining?: number; suggestions?: string[]; error?: string; code?: string }> {
   const { data, error } = await supabase.functions.invoke("ripe-ask", { body: { report_id, question } });
   if (error) { const msg = await readError(error); return { error: msg, code: (error as any)?.context?.status === 429 ? "limit" : undefined }; }
   return data;
@@ -225,4 +233,10 @@ export async function withdraw() {
   const { error } = await supabase.functions.invoke("ripe-account", { body: { action: "delete" } });
   if (error) throw new Error(await readError(error));
   await supabase.auth.signOut();
+}
+
+// 로그인 전(둘러보기)에 만든 리포트를 로그인한 계정으로 옮긴다. 둘러보기 계정의 토큰으로 본인임을 증명한다
+export async function mergeAnonymous(anon_token: string) {
+  const { error } = await supabase.functions.invoke("ripe-account", { body: { action: "merge_anon", anon_token } });
+  if (error) throw error;
 }

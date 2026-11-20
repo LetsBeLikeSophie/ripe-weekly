@@ -7,6 +7,45 @@ import { callClaude, countSources, cors, costUsd, isInternal, parseOrRepair, sea
 
 const REUSE_HOURS = 20;
 const SEARCHES = { normal: 7, deep: 15 };
+// 가장 새 출처가 이보다 오래된 항목은 지금 소식이 아니라서 뺀다 (연구·논문은 넓게)
+const staleDays = (kind?: string) => (kind === "research" ? 365 : 60);
+
+// 출처 날짜: 검색 결과의 page_age, 없으면 주소 안의 날짜(2026/04/, 20260224 등)
+function parseAge(s: string, now: number): number | null {
+  const m = /(\d+)\s*(minute|hour|day|week|month|year)s?\s+ago/i.exec(s);
+  if (m) {
+    const unit = { minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5, month: 2592e6, year: 31536e6 }[m[2].toLowerCase() as "day"];
+    return now - Number(m[1]) * unit;
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : null;
+}
+function urlDate(url: string, now: number): number | null {
+  const full = /(20[12]\d)[\/\-_.]?(0[1-9]|1[0-2])[\/\-_.]?(0[1-9]|[12]\d|3[01])/.exec(url);
+  const ym = full ? null : /\/(20[12]\d)\/(0[1-9]|1[0-2])\//.exec(url);
+  const d = full ? Date.UTC(+full[1], +full[2] - 1, +full[3]) : ym ? Date.UTC(+ym[1], +ym[2] - 1, 15) : null;
+  return d != null && d <= now + 864e5 ? d : null;
+}
+function sourceDates(content: any[]) {
+  const now = Date.now();
+  const out: Record<string, string> = {};
+  for (const b of content) {
+    if (b.type !== "web_search_tool_result" || !Array.isArray(b.content)) continue;
+    for (const r of b.content) {
+      const t = r?.url && r.page_age ? parseAge(String(r.page_age), now) : null;
+      if (t != null) out[r.url] = new Date(t).toISOString().slice(0, 10);
+    }
+  }
+  return out;
+}
+// 날짜를 아는 출처가 있는데 그중 가장 새것도 기준일보다 오래됐으면 오래된 항목
+function isStale(f: any, dates: Record<string, string>, days: number, now = Date.now()) {
+  const ts = (f?.sources ?? []).map((x: any) => {
+    const d = x?.url ? (dates[x.url] ? Date.parse(dates[x.url]) : urlDate(x.url, now)) : null;
+    return d;
+  }).filter((d: number | null): d is number => d != null);
+  return ts.length > 0 && Math.max(...ts) < now - days * 864e5;
+}
 
 const RESEARCH_SCHEMA = `{"items":[{"name":"","stage":"new|rising|peak|cooling","summary":"","why_now":"","update":false,"overseas":false,"reaches_user_market":"likely|unlikely|unknown","mentions":0,"curve_pos":0.3,"sources":[{"title":"","url":""}]}],"quiet":false,"watch_next":"","source_breakdown":{"news":0,"sns":0,"overseas":0,"other":0}}`;
 
@@ -18,6 +57,7 @@ const RESEARCH_SYSTEM = `You are a trend researcher. For the given field and reg
 - For overseas items, judge whether they are likely to reach the user's home region (the first region code).
 - known_items were already reported. Mention one again only if it changed a lot.
 - Numbers only when a source states them. Never invent anything.
+- Every item needs at least one source published within recent_days (from today) that shows it is happening now. Older articles are background only; never call an older fad new or rising.
 - Write your findings as research notes in English: one short paragraph per item with its stage (new / rising / peak / cooling), why now, rough number of related articles, and cite every source you used.`;
 
 const STRUCTURE_SYSTEM = `Convert the research notes into exactly one JSON object. Use only what the notes say. Each "[source: title | url]" marker belongs to the sentence before it: put those into that item's sources. Keep every url exactly. Write in English. Output the JSON only:
@@ -46,7 +86,7 @@ async function research(topic: any, knownItems: string[]) {
   const key = topic.research_key ?? `topic-${topic.id}`;
   const [cached] = await sql`
     select * from ripe.research_runs
-    where research_key = ${key} and status = 'succeeded' and finished_at > now() - make_interval(hours => ${REUSE_HOURS})
+    where research_key = ${key} and status = 'succeeded' and findings ? 'source_dates' and finished_at > now() - make_interval(hours => ${REUSE_HOURS})
     order by finished_at desc limit 1`;
   if (cached) return { run: cached, reused: true };
 
@@ -60,13 +100,13 @@ async function research(topic: any, knownItems: string[]) {
       system: RESEARCH_SYSTEM,
       maxTokens: 8000,
       maxSearches,
-      user: JSON.stringify({ topic: topic.title, kind: topic.kind, regions: topic.regions, research_key: key, known_items: knownItems, today: new Date().toISOString().slice(0, 10) }),
+      user: JSON.stringify({ topic: topic.title, kind: topic.kind, regions: topic.regions, research_key: key, known_items: knownItems, today: new Date().toISOString().slice(0, 10), recent_days: staleDays(topic.kind) }),
     });
     const notes = r.citedText.trim() ? r.citedText : searchDigest(r.content);
     if (!notes.trim()) throw new Error(`조사 응답이 비었어요 (stop=${r.stopReason}, blocks=${r.blockTypes.slice(0, 300)})`);
     const st = await callClaude({ model: MODELS.fast, system: STRUCTURE_SYSTEM, maxTokens: 8000, user: notes.slice(0, 80000) });
     const rep = await parseOrRepair<any>(st.text, RESEARCH_SCHEMA);
-    const findings = rep.value;
+    const findings = { ...rep.value, source_dates: sourceDates(r.content) };
     const { docsRead, sourcesCount } = countSources(r.content);
     const cost = costUsd(model, r.inputTokens + st.inputTokens, r.outputTokens + st.outputTokens, r.searches) + costUsd(MODELS.fast, rep.inTok, rep.outTok, 0);
     const [done] = await sql`
@@ -97,7 +137,7 @@ function toMarkdown(p: any) {
 
 // 코드로 한 번 더 걸러내기: 출처 2곳 미만 항목 빼기, 본문에 없는 용어 풀이 빼기, 링크 채우기
 // 출처·링크는 조사 결과(findings)에서 ref로 붙인다 (쓰는 단계는 출처를 다시 적지 않는다)
-function clean(p: any, findings: any) {
+function clean(p: any, findings: any, days: number) {
   const fItems: any[] = findings?.items ?? [];
   const items = (Array.isArray(p?.items) ? p.items : []).map((it: any) => {
     const f = Number.isInteger(it?.ref) ? fItems[it.ref] : null;
@@ -107,6 +147,7 @@ function clean(p: any, findings: any) {
     if (!it?.name) return false;
     const f = fItems[it.ref];
     if (f?.overseas && f?.reaches_user_market === "unlikely") return false;
+    if (isStale(f, findings?.source_dates ?? {}, days)) return false;
     const domains = new Set(it.sources.map((x: any) => domainOf(x.url)).filter(Boolean));
     return domains.size >= 2;
   }).map((it: any) => {
@@ -119,12 +160,15 @@ function clean(p: any, findings: any) {
   return { ...p, items, quiet: items.length === 0 ? true : !!p?.quiet };
 }
 // 쓰는 단계에는 출처 목록 대신 출처 수만 넘긴다 (출력이 길어져 잘리는 것 방지)
-function forWriter(findings: any) {
+// 오래된 항목은 쓰는 단계에 아예 넘기지 않는다 (ref 번호는 원래대로)
+function forWriter(findings: any, days: number) {
+  const { source_dates: dates = {}, ...rest } = findings ?? {};
   return {
-    ...findings,
-    items: (findings?.items ?? []).map(({ sources, ...rest }: any, i: number) => ({
-      ref: i, ...rest, source_count: new Set((sources ?? []).map((x: any) => domainOf(x?.url ?? "")).filter(Boolean)).size,
-    })),
+    ...rest,
+    items: (findings?.items ?? []).map((f: any, i: number) => ({ f, i })).filter(({ f }: any) => !isStale(f, dates, days))
+      .map(({ f: { sources, ...it }, i }: any) => ({
+        ref: i, ...it, source_count: new Set((sources ?? []).map((x: any) => domainOf(x?.url ?? "")).filter(Boolean)).size,
+      })),
   };
 }
 function visibleText(p: any) {
@@ -141,10 +185,10 @@ async function runTopic(topicId: string, reportId: string) {
       model: MODELS.fast,
       system: WRITE_SYSTEM(langName(topic.output_language)),
       maxTokens: 12000,
-      user: JSON.stringify({ prompt: topic.prompt, depth: topic.depth, language: topic.output_language, known_items: known, findings: forWriter(run.findings) }),
+      user: JSON.stringify({ prompt: topic.prompt, depth: topic.depth, language: topic.output_language, known_items: known, findings: forWriter(run.findings, staleDays(topic.kind)) }),
     });
     const wp = await parseOrRepair<any>(w.text, WRITE_SCHEMA);
-    let payload = clean(wp.value, run.findings);
+    let payload = clean(wp.value, run.findings, staleDays(topic.kind));
     let writeCost = costUsd(MODELS.fast, w.inputTokens + wp.inTok, w.outputTokens + wp.outTok, 0);
     // 사용자 언어 확인: 아니면 한 번 다시 쓰게 한다
     if (!languageOk(visibleText(payload), topic.output_language)) {
@@ -153,7 +197,7 @@ async function runTopic(topicId: string, reportId: string) {
         system: `Rewrite every user-facing string of this JSON (headline, tldr, name, desc, angle, term.word, term.meaning, watch_next) in ${langName(topic.output_language)}. Keep ref, stage values and meaning unchanged. Output the JSON only.`,
         user: JSON.stringify({ ...payload, items: payload.items.map(({ sources: _s, link: _l, ...rest }: any) => rest) }),
       });
-      payload = clean(extractJson<any>(fix.text), run.findings);
+      payload = clean(extractJson<any>(fix.text), run.findings, staleDays(topic.kind));
       writeCost += costUsd(MODELS.fast, fix.inputTokens, fix.outputTokens, 0);
       if (!languageOk(visibleText(payload), topic.output_language)) throw new Error("리포트를 사용자 언어로 맞추지 못했어요");
     }
@@ -188,11 +232,28 @@ async function runTopic(topicId: string, reportId: string) {
       }
       await tx`update ripe.topics set last_run_at = now(), next_run_at = ${nextRun(topic.cron, topic.timezone)} where id = ${topicId}`;
     });
+    await notifyApp(topic.user_id, topic.title, payload.headline, reportId).catch((e) => console.error("push", e));
   } catch (e) {
     console.error(e);
     await sql`update ripe.reports set status = 'failed', error = ${String(e).slice(0, 1000)}, finished_at = now() where id = ${reportId}`;
     await sql`update ripe.topics set next_run_at = now() + interval '1 hour' where id = ${topicId}`;
   }
+}
+
+// 새 리포트 앱 알림 (Expo 푸시). 알림 채널에 "app"을 켠 사람만
+async function notifyApp(userId: string, topicTitle: string, headline: string, reportId: string) {
+  const [p] = await sql`select channels from ripe.profiles where user_id = ${userId}`;
+  if (!(p?.channels ?? []).includes("app")) return;
+  const tokens = await sql`select token from ripe.push_tokens where user_id = ${userId}`;
+  if (!tokens.length) return;
+  await fetch("https://exp.host/--/api/v2/push/send", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify(tokens.map((t: any) => ({
+      to: t.token, title: `${topicTitle} · 새 리포트`, body: String(headline ?? "").slice(0, 120),
+      channelId: "reports", data: { url: `/report/${reportId}` },
+    }))),
+  });
 }
 
 async function startReport(topic: any) {
