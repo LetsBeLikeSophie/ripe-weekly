@@ -1,4 +1,4 @@
-# 두 함수 모두 인증을 함수 안에서 직접 한다 (사용자 토큰 또는 Vault의 ripe_cron_secret)
+# 모든 함수가 인증을 함수 안에서 직접 한다 (사용자 토큰 또는 Vault의 ripe_cron_secret)
 [functions.ripe-create]
 verify_jwt = false
 
@@ -12,4 +12,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.ripe-account]
+verify_jwt = false
+
+[functions.ripe-revenuecat]
 verify_jwt = false
