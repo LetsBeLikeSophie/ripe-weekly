@@ -1,5 +1,5 @@
 // 리포트에 물어보기: 이번 리포트를 출발점으로 웹에서 더 찾아 짧게 답한다 (출처 링크 함께). 한 달 횟수 제한 (체험·베이직 10, 플러스 30)
-import { callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, resolveUser, sql } from "../_shared/shared.ts";
+import { callClaude, cors, detectLang, costUsd, extractJson, json, langName, languageOk, MODELS, resolveUser, sql } from "../_shared/shared.ts";
 
 const LIMIT: Record<string, number> = { trial: 10, basic: 10, plus: 30, expired: 0 };
 
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
       where r.id = ${reportId} and r.user_id = ${userId} and r.status = 'succeeded'`;
     if (!r) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [p] = await sql`select language, country from ripe.profiles where user_id = ${userId}`;
-    const lang = p?.language ?? "ko";
+    const lang = detectLang(question) ?? p?.language ?? "ko"; // 질문한 언어로 답한다
     const [c] = await sql`select agreed from ripe.consents where user_id = ${userId} and kind = 'remember_context' order by created_at desc limit 1`;
     const remember = !!c?.agreed;
     const history = await sql`select role, content from ripe.ask_messages where report_id = ${reportId} order by created_at desc limit 6`;
