@@ -197,6 +197,18 @@ export function languageOk(text: string, code: string) {
   return (text.match(CJK) ?? []).length / letters <= 0.05;
 }
 
+// 사용자가 쓴 글의 글자로 언어 고르기. 한글·가나·한자·태국 글자가 많으면 그 언어, 아니면 null (폰 설정 언어를 따름)
+export function detectLang(text: string): string | null {
+  const letters = (text.match(/\p{L}/gu) ?? []).length;
+  if (letters < 2) return null;
+  const share = (re: RegExp) => (text.match(re) ?? []).length / letters;
+  if (share(/[가-힣ㄱ-ㆎ]/g) >= 0.3) return "ko";
+  if (share(/[぀-ヿ]/g) >= 0.1) return "ja";
+  if (share(/[一-鿿]/g) >= 0.3) return "zh";
+  if (share(/[฀-๿]/g) >= 0.3) return "th";
+  return null;
+}
+
 // 짧은 화면 글(제목·태그·지시문)에 다른 문자가 한 글자라도 섞였는지. 한국어에 한자·가나, 라틴 문자 언어에 한중일 글자
 const STRAY: Record<string, RegExp> = { ko: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u };
 export function hasStrayScript(text: string, code: string) {

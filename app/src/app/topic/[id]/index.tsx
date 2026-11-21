@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { NavBar, ProgressBar, T, Title } from "../../../components/ui";
+import { NavBar, T, Title } from "../../../components/ui";
 import { Dot, Icon } from "../../../components/Icon";
 import { color, radius, space } from "../../../theme/tokens";
 import { getTopic, listReports, Report, Topic } from "../../../lib/api";
@@ -22,13 +22,12 @@ export default function Archive() {
     });
   }, [id]);
   useFocusEffect(useCallback(() => { getTopic(id).then(setTopic); load(); }, [id, load]));
-  // 만드는 중이면 5초마다 다시 불러와 %와 완료를 보여 준다 (홈과 같은 방식)
+  // 만드는 중인 회차는 여기 안 보여 준다(진행률은 홈에서만). 끝나면 바로 목록에 뜨게 5초마다 다시 불러온다
   useFocusEffect(useCallback(() => {
     if (!running) return;
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [running?.id, load]));
-  const pct = running?.started_at ? Math.min(95, Math.round(((Date.now() - +new Date(running.started_at)) / 80000) * 100)) : 0;
 
   const meta = (r: Report, i: number) => {
     if (r.status === "failed") return "못 만든 회차";
@@ -54,23 +53,6 @@ export default function Archive() {
           <T v="caption" c={color.text4}>{topic ? `${scheduleLabel(topic.cron)} · 지금까지 ${reports.length}번 받았어요` : ""}</T>
         </View>
         <View accessibilityRole="list">
-          {running ? (
-            <View style={{ flexDirection: "row", gap: 14 }}>
-              <View style={{ alignItems: "center", width: 14 }}>
-                <View style={{ marginTop: 20 }}><Dot size={12} /></View>
-                <View style={{ width: 2, flexGrow: 1, backgroundColor: reports.length ? color.barIdle : "transparent" }} />
-              </View>
-              <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/generating", params: { topicId: id } })}
-                style={{ flex: 1, gap: 6, backgroundColor: color.white, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10 }}>
-                <T v="microBold" c={color.text4}>{monthDay(running.created_at)}</T>
-                <T v="bodyBold" style={{ fontSize: 16, lineHeight: 22 }}>이번 주 리포트</T>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={pct / 100} label="이번 주 리포트 만드는 중" /></View>
-                  <T v="captionBold" c={color.blue}>만드는 중 {pct}%</T>
-                </View>
-              </Pressable>
-            </View>
-          ) : null}
           {reports.map((r, i) => {
             const isNew = r.status === "succeeded" && !r.is_read;
             return (

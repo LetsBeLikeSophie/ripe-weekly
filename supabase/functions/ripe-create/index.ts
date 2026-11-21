@@ -1,6 +1,6 @@
 // ripe-create: 사용자가 한 말 → 리포트 설정(지시문 포함) 만들기. 부족하면 질문 하나 돌려줌.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, parseOrRepair, resolveUser, sql } from "../_shared/shared.ts";
+import { detectLang, hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, parseOrRepair, resolveUser, sql } from "../_shared/shared.ts";
 
 const ICONS = ["cake", "coffee", "music", "house", "chart", "shopping-bag", "flask", "chip", "shirt", "sparkle", "plane", "book", "leaf", "game", "camera", "heart", "megaphone", "briefcase"];
 
@@ -69,8 +69,13 @@ Deno.serve(async (req) => {
     if (!request) return json({ error: "궁금한 걸 한 줄이라도 적어 주세요" }, 400);
 
     const [profile] = await sql`select country, language, timezone from ripe.profiles where user_id = ${userId}`;
+    // 리포트 언어는 사용자가 적은 글을 먼저 따른다 (폰이 영어여도 한글로 적으면 한국어). 다르면 프로필도 맞춘다
+    const written = detectLang(request);
+    const language = written ?? profile?.language ?? "ko";
+    if (written && profile && written !== profile.language) {
+      await sql`update ripe.profiles set language = ${written}, country = coalesce(country, ${written === "ko" ? "KR" : null}) where user_id = ${userId}`;
+    }
     const country = profile?.country ?? "KR";
-    const language = profile?.language ?? "ko";
     const tz = profile?.timezone ?? "Asia/Seoul";
 
     const short = language in TONE;
