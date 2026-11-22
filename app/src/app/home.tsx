@@ -15,6 +15,8 @@ import { clearPending, getPending, Pending } from "../lib/pending";
 
 const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "릴스·숏폼"];
 
+let trialSoonShown = false; // 체험 마지막 날 안내: 앱을 켤 때마다 한 번만
+
 export default function Home() {
   const inset = useSafeAreaInsets();
   const [topics, setTopics] = useState<Topic[] | null>(null);
@@ -59,6 +61,9 @@ export default function Home() {
   const unread = reports.filter((r) => r.status === "succeeded" && !r.is_read);
   const latest = (tid: string) => reports.find((r) => r.topic_id === tid);
   const trialDays = profile?.plan === "trial" && profile.trial_ends_at ? Math.max(0, Math.ceil((+new Date(profile.trial_ends_at) - Date.now()) / 86400000)) : null;
+  const expired = profile?.plan === "expired";
+  // 체험 마지막 날: 앱을 열 때 한 번 알려 준다
+  useEffect(() => { if (trialDays != null && trialDays <= 1 && !trialSoonShown) { trialSoonShown = true; router.push("/trial-soon"); } }, [trialDays]);
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
@@ -68,6 +73,10 @@ export default function Home() {
           {trialDays != null ? (
             <Pressable accessibilityRole="link" onPress={() => router.push("/paywall")} style={{ borderWidth: 1.5, borderColor: color.blue, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
               <T v="microBold">무료 체험 {trialDays}일 남음</T>
+            </Pressable>
+          ) : expired ? (
+            <Pressable accessibilityRole="link" onPress={() => router.push("/trial-end")} style={{ borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: color.blue }}>
+              <T v="microBold" c={color.white}>체험 끝남 · 이어 받기</T>
             </Pressable>
           ) : null}
           <Pressable accessibilityRole="link" accessibilityLabel="프로필" onPress={() => router.push("/profile")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>

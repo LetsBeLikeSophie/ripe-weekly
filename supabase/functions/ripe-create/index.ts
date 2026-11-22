@@ -68,7 +68,11 @@ Deno.serve(async (req) => {
     const answer = body.clarification_answer ? String(body.clarification_answer).slice(0, 300) : null;
     if (!request) return json({ error: "궁금한 걸 한 줄이라도 적어 주세요" }, 400);
 
-    const [profile] = await sql`select country, language, timezone from ripe.profiles where user_id = ${userId}`;
+    const [profile] = await sql`select country, language, timezone, plan from ripe.profiles where user_id = ${userId}`;
+    // 요금제: 체험이 끝났으면 못 만든다. 켜 둔 리포트 수 상한 (체험·베이직 1개, 플러스 3개) — AI 부르기 전에 막는다
+    if (profile?.plan === "expired") return json({ code: "trial_expired", error: "체험이 끝났어요" });
+    const [{ n: active }] = await sql`select count(*)::int as n from ripe.topics where user_id = ${userId} and enabled`;
+    if (active >= (profile?.plan === "plus" ? 3 : 1)) return json({ code: "limit", error: "리포트를 더 만들 수 없어요" });
     // 리포트 언어는 사용자가 적은 글을 먼저 따른다 (폰이 영어여도 한글로 적으면 한국어). 다르면 프로필도 맞춘다
     const written = detectLang(request);
     const language = written ?? profile?.language ?? "ko";
@@ -146,7 +150,7 @@ Deno.serve(async (req) => {
       run = await r.json().catch(() => ({}));
     } catch (e) { console.error("start run", e); }
 
-    return json({ topic, next_run_at: nextRun(cron, tz).toISOString(), report_id: run.report_id ?? null, code: run.code ?? null });
+    return json({ topic, next_run_at: nextRun(topic.cron, tz).toISOString(), report_id: run.report_id ?? null, code: run.code ?? null });
   } catch (e) {
     console.error(e);
     return json({ error: "리포트 설정을 만들지 못했어요. 한 번 더 눌러 주세요" }, 500);

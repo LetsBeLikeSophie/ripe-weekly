@@ -57,7 +57,8 @@ export default function TopicSettings() {
               <Text accessibilityRole="header" style={{ fontFamily: font.title, fontSize: 28, lineHeight: 34, color: t.enabled ? color.blue : "#9A9A9A" }}>{t.title}</Text>
             </Pressable>
           )}
-          <Switch on={t.enabled} onChange={(v) => save({ enabled: v })} label={`${t.title} 리포트 켜기`} />
+          {/* 켜 둔 리포트 수가 요금제 상한이면 서버가 막는다 → 상한 안내로 */}
+          <Switch on={t.enabled} onChange={(v) => save({ enabled: v }).catch(() => { load(); router.push("/limit"); })} label={`${t.title} 리포트 켜기`} />
         </View>
 
         {look ? (
