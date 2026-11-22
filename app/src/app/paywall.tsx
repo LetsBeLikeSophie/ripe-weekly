@@ -23,8 +23,8 @@ export default function Paywall() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const list = [
-    { id: "basic" as const, name: "베이직", price: Y ? "29,000원" : "2,900원", unit: Y ? " /년" : " /월", best: true, feats: ["내 맞춤 리포트 1개 · 주 1번", "물어보기 월 10번", "카톡·메일로도 알림"] },
-    { id: "plus" as const, name: "플러스", price: Y ? "59,000원" : "5,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "깊게 보는 심층 리포트 월 2번", "물어보기 월 30번"] },
+    { id: "basic" as const, name: "베이직", price: Y ? "29,000원" : "2,900원", unit: Y ? " /년" : " /월", best: true, feats: ["내 맞춤 리포트 1개 · 주 1번", "물어보기 월 10번"] },
+    { id: "plus" as const, name: "플러스", price: Y ? "59,000원" : "5,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "물어보기 월 30번"] },
   ];
   const cur = list.find((p) => p.id === plan)!;
   const renew = `${Y ? "매년" : "매월"} ${cur.price}이`;
@@ -73,7 +73,7 @@ export default function Paywall() {
         ) : (
           <View style={{ flexDirection: "row" }}><Button label={`${cur.name} 시작하기`} loading={busy} onPress={buy} /></View>
         )}
-        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}>7일 무료 체험이 끝나면 <B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요.</T>
+        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}><B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}다음 결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요.</T>
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
           <FooterLink label="이용약관" onPress={() => router.push({ pathname: "/terms", params: { tab: "terms" } })} />
           <FooterLink label="개인정보 처리방침" onPress={() => router.push({ pathname: "/terms", params: { tab: "privacy" } })} />
