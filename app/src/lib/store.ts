@@ -1,6 +1,7 @@
 // 스토어 결제: RevenueCat(react-native-purchases)으로 구글 플레이·앱스토어 구독을 산다.
 // 요금제(profiles.plan)는 앱이 바꾸지 않는다. RevenueCat 웹훅 → ripe-revenuecat 함수가 서버에서 바꾼다.
 import { Platform } from "react-native";
+import { router } from "expo-router";
 import Purchases, { PRODUCT_CATEGORY, PURCHASES_ERROR_CODE } from "react-native-purchases";
 import { supabase } from "./supabase";
 import { getProfile } from "./api";
@@ -23,7 +24,8 @@ async function ready() {
   if (!API_KEY) throw new Error("아직 스토어 결제가 연결되지 않았어요");
   const { data } = await supabase.auth.getUser();
   const uid = data.user?.id;
-  if (!uid) throw new Error("로그인이 필요해요");
+  // 게스트로 사면 폰을 바꾸거나 앱을 지우면 구독을 잃는다: 계정 로그인 뒤에만 결제
+  if (!uid || data.user?.is_anonymous) { router.push("/login"); throw new Error("구독하려면 먼저 로그인해 주세요"); }
   if (configuredFor === null) {
     Purchases.configure({ apiKey: API_KEY, appUserID: uid });
   } else if (configuredFor !== uid) {
