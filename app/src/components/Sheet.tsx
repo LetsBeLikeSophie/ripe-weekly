@@ -3,7 +3,7 @@
 // - closeX={false}: 제목 줄에 닫기(X) 없음. 바깥을 누르면 닫힌다.
 // - variant="prompt": 시안의 질문 시트 (둥근 28, 손잡이 44, 더 진한 배경). 제목 없이 본문을 직접 넣는다.
 import { ReactNode, useEffect, useRef } from "react";
-import { Animated, Easing, Pressable, View } from "react-native";
+import { Animated, Easing, PanResponder, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { color, radius, space } from "../theme/tokens";
@@ -23,16 +23,32 @@ export function Sheet({ title, children, footer, onClose, closeX = true, variant
   useEffect(() => {
     Animated.timing(y, { toValue: 0, duration: 380, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
   }, [y]);
-  const close = onClose ?? (() => router.back());
+  // 주소로 바로 열어 뒤로 갈 곳이 없으면 첫 화면으로
+  const closeNow = onClose ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
+  // 닫을 때도 아래로 내려가며 닫힌다
+  const close = () => Animated.timing(y, { toValue: 800, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => closeNow());
+  // 아래로 끌어 내리면 닫힌다. 긴 시트(본문 스크롤)는 손잡이 줄에서만, 짧은 시트는 어디서든
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+    onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > 110 || g.vy > 0.9) close();
+      else Animated.spring(y, { toValue: 0, bounciness: 4, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(y, { toValue: 0, bounciness: 4, useNativeDriver: true }).start(),
+  })).current;
   const l = LOOK[variant];
   return (
     <View style={{ flex: 1, justifyContent: "flex-end" }}>
       <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: l.dim }} />
-      <Animated.View accessibilityViewIsModal style={{ maxHeight: tall ? "92%" : undefined, transform: [{ translateY: y }], backgroundColor: color.bg, borderTopLeftRadius: l.round, borderTopRightRadius: l.round,
+      <Animated.View accessibilityViewIsModal {...(tall ? {} : pan.panHandlers)} style={{ maxHeight: tall ? "92%" : undefined, transform: [{ translateY: y }], backgroundColor: color.bg, borderTopLeftRadius: l.round, borderTopRightRadius: l.round,
         paddingHorizontal: space.screenX, paddingTop: l.top, paddingBottom: Math.max(inset.bottom, 16) + bottomPad, gap }}>
-        <View style={{ alignSelf: "center", width: l.grab, height: 5, borderRadius: radius.pill, backgroundColor: l.grabColor }} />
+        {/* 손잡이 줄: 위아래로 넓게 잡혀서 끌기 쉽다 */}
+        <View {...(tall ? pan.panHandlers : {})} style={{ marginTop: -l.top, marginHorizontal: -space.screenX, paddingTop: l.top, paddingBottom: 14, marginBottom: -14, alignItems: "center" }}>
+          <View style={{ width: l.grab, height: 5, borderRadius: radius.pill, backgroundColor: l.grabColor }} />
+        </View>
         {title ? (
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+          <View {...(tall ? pan.panHandlers : {})} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <Title size="h3" color={color.ink} style={{ flex: 1 }}>{title}</Title>
             {closeX ? <View style={{ marginTop: -8, marginRight: -10 }}><IconButton name="close" label="닫기" onPress={close} iconColor={color.text3} /></View> : null}
           </View>

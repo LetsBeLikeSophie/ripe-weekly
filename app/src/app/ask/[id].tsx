@@ -1,6 +1,6 @@
 // B09 리포트에 물어보기 (+ S_AskLimit: 이번 달 횟수를 다 쓴 상태)
 import { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
+import { Animated, Easing, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, ScrollViewInstance, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { B, Hand, IconButton, MicButton, T } from "../../components/ui";
@@ -10,12 +10,64 @@ import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../..
 import { useVoice } from "../../lib/voice";
 import { monthDay } from "../../lib/format";
 
-// **굵게** 만 지원하는 아주 작은 표시기 (답변은 서버에서 짧은 문단·목록으로 온다)
-function Rich({ text, c }: { text: string; c: string }) {
+// 답 쓰는 중: 점 3개가 차례로 튀어 오른다 (멈춘 것처럼 안 보이게)
+function TypingDots() {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: Platform.OS !== "web" }));
+    loop.start();
+    return () => loop.stop();
+  }, [t]);
   return (
-    <Text style={{ fontFamily: font.body, fontSize: 15, lineHeight: 23, color: c }}>
-      {text.split(/(\*\*[^*]+\*\*)/g).map((s, i) => s.startsWith("**") ? <B key={i} c={color.blue}>{s.slice(2, -2)}</B> : s)}
+    <View accessibilityLabel="답변 작성 중" style={{ alignSelf: "flex-start", flexDirection: "row", gap: 5, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: color.white, borderRadius: radius.pill }}>
+      {[0, 1, 2].map((i) => {
+        const a = 0.05 + i * 0.2;
+        const up = t.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0, 0, -5, 0, 0] });
+        const op = t.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0.35, 0.35, 1, 0.35, 0.35] });
+        return <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: color.blue, opacity: op, transform: [{ translateY: up }] }} />;
+      })}
+    </View>
+  );
+}
+
+// 예전에 JSON 꼴 그대로 저장된 답도 글만 보이게 한다
+function tidy(text: string) {
+  let t = text.replace(/<\/?cite[^>]*>/g, "");
+  if (t.startsWith("{\"answer\"")) t = t.replace(/^\{"answer":\s*"/, "").replace(/"\s*,\s*"suggestions"[\s\S]*$/, "").replace(/\\n/g, "\n").replace(/\\"/g, '"');
+  return t;
+}
+
+// 한 줄 안의 **굵게**
+function Line({ text, c, bold }: { text: string; c: string; bold?: boolean }) {
+  return (
+    <Text style={{ flex: 1, fontFamily: bold ? font.bodyBold : font.body, fontSize: 15, lineHeight: 22, color: c }}>
+      {text.split(/(\*\*[^*]+\*\*)/g).map((s, i) => s.startsWith("**") ? <B key={i} c={bold ? c : color.blue}>{s.slice(2, -2)}</B> : s)}
     </Text>
+  );
+}
+// 답: 첫 줄은 굵은 한 줄 답, "· " 줄은 점 목록, "→ " 줄은 나에게 뜻하는 것
+function Rich({ text, c }: { text: string; c: string }) {
+  const lines = tidy(text).split("\n").map((x) => x.trim()).filter(Boolean);
+  return (
+    <View style={{ gap: 8 }}>
+      {lines.map((l, i) => {
+        const bullet = /^[·•\-*]\s+/.test(l);
+        const arrow = l.startsWith("→");
+        const body = l.replace(/^[·•\-*→]\s*/, "");
+        if (bullet) return (
+          <View key={i} style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ width: 5, height: 5, borderRadius: 5, marginTop: 9, backgroundColor: color.blue }} />
+            <Line text={body} c={c} />
+          </View>
+        );
+        if (arrow) return (
+          <View key={i} style={{ backgroundColor: color.blueSoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 }}>
+            <Line text={body} c={color.blue} bold />
+          </View>
+        );
+        return <Line key={i} text={l} c={c} bold={i === 0 && lines.length > 1} />;
+      })}
+    </View>
   );
 }
 
@@ -32,6 +84,17 @@ export default function Ask() {
   const voice = useVoice(setQ);
   const listening = voice.listening || shown;
   const scroll = useRef<ScrollViewInstance>(null);
+  // 입력칸 높이: 한 줄이면 버튼과 같은 48, 길어지면 120까지 늘어난다
+  const [inputH, setInputH] = useState(48);
+  // 웹(아이폰 사파리): 키보드가 뜨면 보이는 높이에 맞춰 화면을 줄여 위쪽 제목이 밀려 올라가지 않게 한다
+  const [vh, setVh] = useState<number | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const fit = () => { setVh(vv.height); window.scrollTo(0, 0); };
+    vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
+    return () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); };
+  }, []);
 
   useEffect(() => { getReport(id).then(setR); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
   const subject = r?.payload?.items[0]?.name ?? r?.title ?? "";
@@ -54,7 +117,7 @@ export default function Ask() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }, vh ? { height: vh, maxHeight: vh } : null]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8, borderBottomWidth: 1, borderColor: color.line }}>
         <IconButton name="back" label="리포트로" onPress={() => router.back()} />
         <View style={{ flex: 1 }}>
@@ -77,15 +140,11 @@ export default function Ask() {
                 <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
                   <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <B c={color.blue}>보기 →</B></T>
                 </Pressable>
-              )) : m.created_at ? <T v="micro" c={color.text4}>이번 리포트 내용을 바탕으로 답했어요</T> : null}
+              )) : null}
             </View>
           </View>
         ))}
-        {busy ? (
-          <View accessibilityLabel="답변 작성 중" style={{ alignSelf: "flex-start", flexDirection: "row", gap: 4, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: color.white, borderRadius: radius.pill }}>
-            {[1, 0.6, 0.3].map((o, i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: color.blue, opacity: o }} />)}
-          </View>
-        ) : null}
+        {busy ? <TypingDots /> : null}
         {out ? (
           <View style={{ marginTop: 8, backgroundColor: color.blueSoft, borderRadius: radius.card, padding: 16, gap: 10 }}>
             <T v="bodyBold" style={{ fontSize: 16 }}>이번 달 물어보기를 다 썼어요</T>
@@ -112,7 +171,8 @@ export default function Ask() {
         <View accessibilityState={{ disabled: out }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-end", opacity: out ? 0.45 : 1 }}>
           <TextInput accessibilityLabel={out ? "질문 입력 (사용 불가)" : "질문 입력"} value={q} onChangeText={setQ} editable={!out}
             placeholder={out ? `${monthDay(left?.resets_at)}에 다시 물어볼 수 있어요` : "궁금한 걸 물어보세요"} placeholderTextColor={color.text4} multiline
-            style={{ flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
+            onContentSizeChange={(e) => setInputH(Math.min(120, Math.max(48, Math.ceil(e.nativeEvent.contentSize.height) + 4)))}
+            style={{ flex: 1, height: q ? inputH : 48, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, fontFamily: font.body, fontSize: Platform.OS === "web" ? 16 : 15, lineHeight: 22, color: color.ink, backgroundColor: color.white }} />
           <MicButton on={listening} onPress={() => (voice.supported ? voice.toggle(q) : setShown(!shown))} label="말로 물어보기" disabled={out} />
           {!out ? (
             <Pressable accessibilityRole="button" accessibilityLabel="보내기" disabled={!q.trim() || busy} onPress={() => send(q)}
