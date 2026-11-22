@@ -1,12 +1,15 @@
 // B16 지난 리포트 (타임라인)
-import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { NavBar, T, Title } from "../../../components/ui";
+import { Button, NavBar, T, Title } from "../../../components/ui";
+import { RipeMark } from "../../../components/RipeMark";
 import { Dot, Icon } from "../../../components/Icon";
 import { color, radius, space } from "../../../theme/tokens";
-import { getTopic, listReports, Report, Topic } from "../../../lib/api";
+import { getTopic, isAnonymous, listReports, Report, Topic } from "../../../lib/api";
+import { registerPush } from "../../../lib/push";
 import { monthDay, scheduleLabel } from "../../../lib/format";
 
 export default function Archive() {
@@ -28,6 +31,19 @@ export default function Archive() {
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [running?.id, load]));
+
+  // 다 되면 알림: 로그인 전이면 로그인으로, 앱이면 알림 허용 (만드는 중 화면과 같은 규칙). 웹은 버튼 없음
+  const [anon, setAnon] = useState(false);
+  const [push, setPush] = useState<"ask" | "on" | "none">("none");
+  useEffect(() => { isAnonymous().then(setAnon); }, []);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    Notifications.getPermissionsAsync().then((p) => setPush(p.granted ? "on" : "ask")).catch(() => {});
+  }, []);
+  const askPush = async () => {
+    const { granted } = await Notifications.requestPermissionsAsync();
+    if (granted) { await registerPush().catch(() => {}); setPush("on"); }
+  };
 
   const meta = (r: Report, i: number) => {
     if (r.status === "failed") return "못 만든 회차";
@@ -52,6 +68,19 @@ export default function Archive() {
           <Title style={{ fontSize: 34, lineHeight: 40 }}>{topic?.title ?? ""}</Title>
           <T v="caption" c={color.text4}>{topic ? `${scheduleLabel(topic.cron)} · 지금까지 ${reports.length}번 받았어요` : ""}</T>
         </View>
+        {running ? (
+          <View style={{ backgroundColor: color.white, borderRadius: 16, padding: 16, gap: 12 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <RipeMark size={40} speed={1800} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <T v="bodyBold">리포트 만드는 중이에요</T>
+                <T v="caption" c={color.text3}>{push === "on" ? "다 되면 알림으로 알려 드려요" : "다 되면 여기에 바로 떠요"}</T>
+              </View>
+            </View>
+            {anon ? <View style={{ flexDirection: "row" }}><Button kind="secondary" label="다 되면 알려 주세요" onPress={() => router.push("/login")} /></View>
+              : push === "ask" ? <View style={{ flexDirection: "row" }}><Button kind="secondary" label="다 되면 알림 받기" onPress={askPush} /></View> : null}
+          </View>
+        ) : null}
         <View accessibilityRole="list">
           {reports.map((r, i) => {
             const isNew = r.status === "succeeded" && !r.is_read;

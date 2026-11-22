@@ -8,7 +8,7 @@ import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, Text
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
-import { getTopic, listPromptVersions, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { getProfile, getTopic, listPromptVersions, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { DAYS, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
 
 const HOURS = [7, 8, 12, 19];
@@ -26,7 +26,8 @@ export default function TopicSettings() {
   const [look, setLook] = useState(false); // 아이콘·색 고르기 펼침
   const [name, setName] = useState<string | null>(null); // 이름 고치는 중
 
-  const load = useCallback(() => { getTopic(id).then(setT); listPromptVersions(id).then(setLog); }, [id]);
+  const [max, setMax] = useState(1); // 한 주에 받는 횟수 상한: 체험·베이직 1, 플러스 2 (서버도 같게 막는다)
+  const load = useCallback(() => { getTopic(id).then(setT); listPromptVersions(id).then(setLog); getProfile().then((p) => setMax(p?.plan === "plus" ? 2 : 1)); }, [id]);
   useFocusEffect(load);
   if (!t) return <Sheet tall closeX={false}><View style={{ height: 240 }} /></Sheet>;
 
@@ -102,16 +103,27 @@ export default function TopicSettings() {
                 {WEEK.map((i) => {
                   const d = DAYS[i];
                   const on = c.days.includes(i);
+                  const full = !on && max > 1 && c.days.length >= max; // 플러스가 2개를 다 골랐으면 나머지는 흐리게
                   return (
                     <ChoiceCard key={d} role="button" on={on} onPress={() => {
-                      const days = on ? c.days.filter((x) => x !== i) : [...c.days, i];
-                      if (days.length) save({ cron: makeCron(days, c.hour, c.minute) });
-                    }} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" }}>
+                      if (full) return;
+                      // 한 번만 받는 요금제는 다른 날을 누르면 그날로 바뀐다
+                      let days = on ? c.days.filter((x) => x !== i) : max === 1 ? [i] : [...c.days, i];
+                      if (days.length > max) days = [i]; // 예전에 여러 날 골라 둔 것: 누른 날만 남긴다
+                      if (days.length) save({ cron: makeCron(days, c.hour, c.minute) }).catch(load);
+                    }} style={{ flex: 1, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center", opacity: full ? 0.4 : 1 }}>
                       <T v="captionBold" c={on ? color.white : color.ink}>{d}</T>
                     </ChoiceCard>
                   );
                 })}
               </View>
+              {max === 1 ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="플러스로 주 2번 받기" onPress={() => router.push({ pathname: "/paywall", params: { plan: "plus" } })}
+                  style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: color.blueSoft, opacity: pressed ? 0.7 : 1 })}>
+                  <Icon name="lock" size={14} stroke={color.blue} width={2.2} />
+                  <T v="microBold" c={color.blue}>주 2번 받기 · 플러스</T>
+                </Pressable>
+              ) : null}
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
                 {HOURS.map((h) => {
                   const on = c.hour === h;

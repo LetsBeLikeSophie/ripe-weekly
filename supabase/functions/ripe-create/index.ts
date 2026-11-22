@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     }
 
     const icon = ICONS.includes(spec.icon) ? spec.icon : null;
-    const cron = /^\d{1,2} \d{1,2} \* \* [\d,*]+$/.test(spec.cron ?? "") ? spec.cron : "0 8 * * 2";
+    const cron = /^\d{1,2} \d{1,2} \* \* [\d,*]+$/.test(spec.cron ?? "") ? spec.cron : "0 8 * * 2"; // 요일 수 상한은 DB 트리거가 맞춘다
     const userRequest = answer ? `${request}\n(답: ${answer})` : request;
     spec.kind = ["trend", "news", "research", "release", "policy", "market"].includes(spec.kind) ? spec.kind : "trend";
     spec.depth = ["easy", "practitioner", "expert"].includes(spec.depth) ? spec.depth : "easy";
