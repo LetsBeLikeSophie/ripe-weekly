@@ -1,6 +1,6 @@
 // S_Withdraw: 구독 해지 여부는 링크로 묻고, 취소 / 탈퇴
 import { useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, Platform, Text, View } from "react-native";
 import { router } from "expo-router";
 import { B, ButtonPair, Card, Screen, T, Title, TopBar } from "../components/ui";
 import { color, font } from "../theme/tokens";
@@ -27,7 +27,7 @@ export default function Withdraw() {
         <T>결제 기록만 법에 따라 5년 보관돼요.</T>
       </Card>
       <View style={{ backgroundColor: color.redSoft, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 }}>
-        <T v="small" c={color.redInk} style={{ lineHeight: 22 }}><B>구독은 해지하셨나요?</B> 탈퇴해도 구독은 자동으로 해지되지 않아요. <Text accessibilityRole="link" onPress={() => Linking.openURL(manageSubscriptionUrl())} style={{ fontFamily: font.bodyBold, textDecorationLine: "underline" }}>구독 해지하러 가기</Text></T>
+        <T v="small" c={color.redInk} style={{ lineHeight: 22 }}><B>구독은 해지하셨나요?</B> 탈퇴해도 구독은 자동으로 해지되지 않아요. <Text accessibilityRole="link" onPress={() => (Platform.OS === "web" ? router.push("/subscription") : Linking.openURL(manageSubscriptionUrl()))} style={{ fontFamily: font.bodyBold, textDecorationLine: "underline" }}>구독 해지하러 가기</Text></T>
       </View>
     </Screen>
   );

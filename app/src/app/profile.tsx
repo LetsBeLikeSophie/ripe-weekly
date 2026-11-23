@@ -1,6 +1,6 @@
 // B15 프로필: 요금제, 언어, 알림 받을 곳, 선택 동의, 데이터·약관, 로그아웃·탈퇴
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CheckCircle, divider, Group, LinkRows, NavBar, SectionLabel, T } from "../components/ui";
@@ -62,7 +62,7 @@ export default function ProfileScreen() {
         </View>
 
         <LinkRows chevron={false} style={box} rows={[
-          { label: "요금제", value: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push("/paywall") },
+          { label: "요금제", value: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push(Platform.OS === "web" && (p?.plan === "basic" || p?.plan === "plus") ? "/subscription" : "/paywall") },
           { label: "언어", value: LANG[p?.language ?? "ko"] ?? p?.language, onPress: () => router.push("/language") },
         ]} />
 

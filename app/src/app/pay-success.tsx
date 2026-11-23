@@ -1,6 +1,6 @@
 // S_PaySuccess: 결제 완료 (버튼은 "확인" 하나)
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, InfoRows, Screen, T, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
@@ -14,7 +14,7 @@ export default function PaySuccess() {
   const [next, setNext] = useState<string | null>(null);
   useEffect(() => {
     listTopics().then((t) => setN(t.length));
-    getProfile().then((p) => { const d = new Date(p?.trial_ends_at ?? Date.now()); if (period === "year") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); setNext(d.toISOString()); });
+    getProfile().then(() => { const d = new Date(); if (period === "year") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); setNext(d.toISOString()); });
   }, [period]);
   const plus = plan === "plus";
   const price = plus ? (period === "year" ? "연 79,000원" : "월 7,900원") : (period === "year" ? "연 29,000원" : "월 2,900원");
@@ -33,7 +33,7 @@ export default function PaySuccess() {
           { k: "다음 결제", v: monthDay(next) },
         ]} />
       </View>
-      <T v="caption" c={color.text3} style={{ marginTop: 2 }}>해지는 앱스토어·구글플레이 구독 관리에서 언제든 할 수 있어요.</T>
+      <T v="caption" c={color.text3} style={{ marginTop: 2 }}>{Platform.OS === "web" ? "해지는 프로필 → 요금제에서 언제든 할 수 있어요." : "해지는 구글플레이 구독 관리에서 언제든 할 수 있어요."}</T>
     </Screen>
   );
 }

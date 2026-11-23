@@ -6,7 +6,6 @@ import { cors, isInternal, json, resolveUser, sql } from "../_shared/shared.ts";
 
 const PKG = "dev.itssophie.ripeweekly";
 const PRODUCTS = ["ripe_basic_month", "ripe_basic_year", "ripe_plus_month", "ripe_plus_year"];
-const planOf = (pid: string) => (pid.startsWith("ripe_plus_") ? "plus" : pid.startsWith("ripe_basic_") ? "basic" : null);
 
 // ---- 구글 접근 토큰 (서비스 계정 JWT, RS256) ----
 let cached: { value: string; until: number } | null = null;
@@ -63,14 +62,10 @@ function readSub(s: any) {
   return { product: best?.productId ?? null, expires, state: s?.subscriptionState ?? "UNKNOWN", active: !!best && okState && !!expires && expires.getTime() > Date.now() };
 }
 
-// 이 사람의 지금 요금제: 살아 있는 구독 중 가장 높은 것. 없으면 유료였던 사람만 expired (체험 중이면 그대로)
+// 이 사람의 지금 요금제: 구글·웹 구독 중 살아 있는 가장 높은 것 (DB 함수 ripe.refresh_plan)
 async function applyPlan(userId: string) {
-  const subs = await sql`select product_id from ripe.play_subscriptions where user_id = ${userId} and active and expires_at > now()`;
-  const plans = subs.map((s: any) => planOf(s.product_id));
-  const plan = plans.includes("plus") ? "plus" : plans.includes("basic") ? "basic" : null;
-  if (plan) await sql`update ripe.profiles set plan = ${plan} where user_id = ${userId}`;
-  else await sql`update ripe.profiles set plan = 'expired' where user_id = ${userId} and plan in ('basic','plus')`;
-  return plan;
+  const [r] = await sql`select ripe.refresh_plan(${userId}) p`;
+  return r.p as string | null;
 }
 
 async function save(userId: string, token: string, s: any) {

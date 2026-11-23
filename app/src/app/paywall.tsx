@@ -17,11 +17,11 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
 
 export default function Paywall() {
   const inset = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ plan?: string }>();
+  const params = useLocalSearchParams<{ plan?: string; fail?: string }>();
   const [plan, setPlan] = useState<"basic" | "plus">(params.plan === "plus" ? "plus" : "basic");
   const [Y, setY] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(params.fail ? "카드 등록을 마치지 못했어요" : "");
   const list = [
     { id: "basic" as const, name: "베이직", price: Y ? "29,000원" : "2,900원", unit: Y ? " /년" : " /월", best: true, feats: ["내 맞춤 리포트 1개 · 주 1번", "물어보기 월 10번"] },
     { id: "plus" as const, name: "플러스", price: Y ? "79,000원" : "7,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "물어보기 월 30번"] },
@@ -68,12 +68,8 @@ export default function Paywall() {
       </ScrollView>
       <View style={{ paddingHorizontal: space.screenX, paddingTop: 10, paddingBottom: inset.bottom + 22, gap: 6 }}>
         {err ? <T v="caption" c={color.red} style={{ textAlign: "center" }}>{err}</T> : null}
-        {Platform.OS === "web" ? (
-          <T v="small" c={color.text3} style={{ textAlign: "center" }}>구독은 Ripe Weekly 앱에서 할 수 있어요. 같은 계정으로 로그인하면 웹에서도 그대로 받아요.</T>
-        ) : (
-          <View style={{ flexDirection: "row" }}><Button label={`${cur.name} 시작하기`} loading={busy} onPress={buy} /></View>
-        )}
-        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}><B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}다음 결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요.</T>
+        <View style={{ flexDirection: "row" }}><Button label={`${cur.name} 시작하기`} loading={busy} onPress={buy} /></View>
+        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}><B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}{Platform.OS === "web" ? "다음 결제일 전까지 프로필 → 요금제에서 언제든 해지할 수 있어요." : "다음 결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요."}</T>
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
           <FooterLink label="이용약관" onPress={() => router.push({ pathname: "/terms", params: { tab: "terms" } })} />
           <FooterLink label="개인정보 처리방침" onPress={() => router.push({ pathname: "/terms", params: { tab: "privacy" } })} />
