@@ -25,7 +25,7 @@ npx eas-cli@latest submit -p android --profile production   # 두 번째 버전�
 3. 앱 콘텐츠: 개인정보처리방침 주소, 데이터 보안(이메일·로그인 정보, 해외 전송), 광고 없음, 대상 연령.
 4. 수익 창출 → 구독: 상품 4개. 상품마다 기본 요금제 하나(자동 갱신).
    - `ripe_basic_month` 2,900원/월, `ripe_basic_year` 29,000원/년
-   - `ripe_plus_month` 5,900원/월, `ripe_plus_year` 59,000원/년
+   - `ripe_plus_month` 7,900원/월, `ripe_plus_year` 79,000원/년
 5. 설정 → 라이선스 테스트에 시험 계정 추가 (실제 결제 없이 구독 시험).
 
 ## RevenueCat (결제)
