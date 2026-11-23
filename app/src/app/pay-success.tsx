@@ -17,7 +17,7 @@ export default function PaySuccess() {
     getProfile().then((p) => { const d = new Date(p?.trial_ends_at ?? Date.now()); if (period === "year") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); setNext(d.toISOString()); });
   }, [period]);
   const plus = plan === "plus";
-  const price = plus ? (period === "year" ? "연 59,000원" : "월 5,900원") : (period === "year" ? "연 29,000원" : "월 2,900원");
+  const price = plus ? (period === "year" ? "연 79,000원" : "월 7,900원") : (period === "year" ? "연 29,000원" : "월 2,900원");
   return (
     <Screen footer={<View style={{ flexDirection: "row" }}><Button label="확인" onPress={() => { router.dismissAll(); router.replace("/home"); }} /></View>}>
       <View style={{ alignItems: "flex-start", gap: 16, paddingTop: 40 }}>

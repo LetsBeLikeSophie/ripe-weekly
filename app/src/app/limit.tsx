@@ -12,7 +12,7 @@ export default function Limit() {
   const [first, setFirst] = useState<Topic | null>(null);
   useEffect(() => { listTopics().then((t) => setFirst(t.find((x) => x.enabled) ?? t[0] ?? null)); }, []);
   const opts = [
-    { id: "plus" as const, title: "플러스로 바꾸기", side: "월 5,900원", desc: "리포트 3개까지 받아요. 차액만 결제돼요." },
+    { id: "plus" as const, title: "플러스로 바꾸기", side: "월 7,900원", desc: "리포트 3개까지 받아요. 차액만 결제돼요." },
     { id: "swap" as const, title: "기존 리포트 바꾸기", side: first?.title ?? "", desc: "지금 리포트 대신 새 리포트를 받아요. 지난 리포트는 남아요." },
   ];
   return (
