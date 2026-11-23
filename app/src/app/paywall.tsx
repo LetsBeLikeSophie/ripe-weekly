@@ -75,7 +75,7 @@ export default function Paywall() {
         ) : (
           <T v="small" c={color.text3} style={{ textAlign: "center" }}>구독은 Ripe Weekly 앱에서 할 수 있어요. 같은 계정으로 로그인하면 웹에서도 그대로 받아요.</T>
         )}
-        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}><B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}{Platform.OS === "web" ? "다음 결제일 전까지 프로필 → 요금제에서 언제든 해지할 수 있어요." : "다음 결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요."}</T>
+        <T v="micro" c={color.text3} style={{ textAlign: "center", lineHeight: 19 }}><B c={color.ink}>{renew}</B> 자동 결제돼요.{"\n"}{Platform.OS === "web" && canPay ? "다음 결제일 전까지 프로필 → 요금제에서 언제든 해지할 수 있어요." : "다음 결제일 24시간 전까지 스토어 구독 관리에서 언제든 해지할 수 있어요."}</T>
         <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
           <FooterLink label="이용약관" onPress={() => router.push({ pathname: "/terms", params: { tab: "terms" } })} />
           <FooterLink label="개인정보 처리방침" onPress={() => router.push({ pathname: "/terms", params: { tab: "privacy" } })} />
