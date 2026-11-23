@@ -24,7 +24,7 @@ export default function Paywall() {
   const [err, setErr] = useState("");
   const list = [
     { id: "basic" as const, name: "베이직", price: Y ? "29,000원" : "2,900원", unit: Y ? " /년" : " /월", best: true, feats: ["내 맞춤 리포트 1개 · 주 1번", "물어보기 월 10번"] },
-    { id: "plus" as const, name: "플러스", price: Y ? "59,000원" : "5,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "물어보기 월 30번"] },
+    { id: "plus" as const, name: "플러스", price: Y ? "79,000원" : "7,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "물어보기 월 30번"] },
   ];
   const cur = list.find((p) => p.id === plan)!;
   const renew = `${Y ? "매년" : "매월"} ${cur.price}이`;
