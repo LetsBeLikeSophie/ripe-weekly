@@ -51,7 +51,8 @@
           "savePhotosPermission": "리포트 카드 이미지를 사진에 저장하려고 써요.",
           "granularPermissions": []
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "scheme": "ripeweekly",
     "experiments": {

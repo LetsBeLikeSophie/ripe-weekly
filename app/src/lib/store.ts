@@ -1,71 +1,73 @@
-// 스토어 결제: RevenueCat(react-native-purchases)으로 구글 플레이·앱스토어 구독을 산다.
-// 요금제(profiles.plan)는 앱이 바꾸지 않는다. RevenueCat 웹훅 → ripe-revenuecat 함수가 서버에서 바꾼다.
+// 스토어 결제: 구글 플레이 구독을 직접 쓴다 (RevenueCat 없음, expo-iap).
+// 요금제(profiles.plan)는 앱이 바꾸지 않는다. 결제 영수증을 서버 ripe-play 가 구글에 직접 확인하고 바꾼다.
+// 갱신·해지·환불은 서버가 하루 한 번 구글에 다시 물어 맞춘다.
 import { Platform } from "react-native";
 import { router } from "expo-router";
-import Purchases, { PRODUCT_CATEGORY, PURCHASES_ERROR_CODE } from "react-native-purchases";
+import {
+  ErrorCode, fetchProducts, finishTransaction, getAvailablePurchases, initConnection,
+  Purchase, purchaseErrorListener, purchaseUpdatedListener, requestPurchase,
+} from "expo-iap";
 import { supabase } from "./supabase";
-import { getProfile } from "./api";
 
 export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year" } as const;
+const ALL = Object.values(PRODUCT_IDS) as string[];
 export function manageSubscriptionUrl() {
   return Platform.OS === "ios" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions";
 }
 
-const API_KEY = Platform.select({
-  android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
-  ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
-});
-
-let configuredFor: string | null = null;
-
-// RevenueCat 사용자 = Supabase 사용자 id (웹훅이 이 id로 프로필을 찾는다)
+let connected = false;
+// 게스트로 사면 폰을 바꾸거나 앱을 지우면 구독을 잃는다: 계정 로그인 뒤에만 결제
 async function ready() {
-  if (Platform.OS === "web") throw new Error("결제는 앱에서만 할 수 있어요");
-  if (!API_KEY) throw new Error("아직 스토어 결제가 연결되지 않았어요");
+  if (Platform.OS !== "android") throw new Error("결제는 안드로이드 앱에서 할 수 있어요");
   const { data } = await supabase.auth.getUser();
   const uid = data.user?.id;
-  // 게스트로 사면 폰을 바꾸거나 앱을 지우면 구독을 잃는다: 계정 로그인 뒤에만 결제
   if (!uid || data.user?.is_anonymous) { router.push("/login"); throw new Error("구독하려면 먼저 로그인해 주세요"); }
-  if (configuredFor === null) {
-    Purchases.configure({ apiKey: API_KEY, appUserID: uid });
-  } else if (configuredFor !== uid) {
-    await Purchases.logIn(uid);
-  }
-  configuredFor = uid;
+  if (!connected) { await initConnection(); connected = true; }
+  return uid;
 }
 
-// 웹훅이 요금제를 바꿀 때까지 잠깐 기다린다 (보통 몇 초)
-async function waitForPlan(ok: (plan: string | undefined) => boolean, ms = 15000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (ok((await getProfile())?.plan)) return true;
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-  return false;
+// 서버가 구글에 확인하고 요금제를 바꾼다. 확인되면 그때 결제를 마무리(승인)한다
+async function verify(p: Purchase): Promise<string | null> {
+  const token = p.purchaseToken;
+  if (!token || !ALL.includes(p.productId)) return null;
+  const { data, error } = await supabase.functions.invoke("ripe-play", { body: { purchase_token: token, product_id: p.productId } });
+  if (error) throw new Error("결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요");
+  await finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
+  return data?.plan ?? null;
 }
 
 export async function purchase(plan: "basic" | "plus", period: "month" | "year"): Promise<boolean> {
-  await ready();
+  const uid = await ready();
   const id = PRODUCT_IDS[`${plan}_${period}`];
-  const products = await Purchases.getProducts([id], PRODUCT_CATEGORY.SUBSCRIPTION);
-  // 구글 플레이는 "상품id:기본요금제id" 로 온다
-  const product = products.find((p) => p.identifier === id || p.identifier.startsWith(`${id}:`));
-  if (!product) throw new Error("상품 정보를 불러오지 못했어요");
-  try {
-    await Purchases.purchaseStoreProduct(product);
-  } catch (e: any) {
-    if (e?.userCancelled || e?.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return false;
-    throw e;
-  }
-  await waitForPlan((p) => p === plan);
-  return true;
+  const [product] = ((await fetchProducts({ skus: [id], type: "subs" })) ?? []) as any[];
+  const offer = product?.subscriptionOffers?.find((o: any) => o.offerTokenAndroid);
+  if (!offer) throw new Error("상품 정보를 불러오지 못했어요");
+
+  return new Promise<boolean>((resolve, reject) => {
+    const done = (fn: () => void) => { okSub.remove(); errSub.remove(); fn(); };
+    const okSub = purchaseUpdatedListener(async (p) => {
+      if (p.productId !== id) return;
+      try { const got = await verify(p); done(() => resolve(got === plan || got === "plus")); }
+      catch (e) { done(() => reject(e)); }
+    });
+    const errSub = purchaseErrorListener((e) => {
+      done(() => (e.code === ErrorCode.UserCancelled ? resolve(false) : reject(new Error(e.message || "결제하지 못했어요"))));
+    });
+    requestPurchase({
+      type: "subs",
+      // 영수증에 내 계정 id 를 넣어 두면 서버가 다른 계정의 영수증을 막을 수 있다
+      request: { google: { skus: [id], subscriptionOffers: [{ sku: id, offerToken: offer.offerTokenAndroid }], obfuscatedAccountId: uid } },
+    }).catch((e: any) => done(() => reject(e)));
+  });
 }
 
+// 이 폰의 구글 계정으로 산 구독을 다시 확인해서 요금제를 되살린다
 export async function restore(): Promise<boolean> {
   await ready();
-  const info = await Purchases.restorePurchases();
-  if (Object.keys(info.entitlements.active).length === 0 && info.activeSubscriptions.length === 0) {
-    throw new Error("복원할 구독이 없어요");
-  }
-  return waitForPlan((p) => p === "basic" || p === "plus");
+  const list = (await getAvailablePurchases()).filter((p) => ALL.includes(p.productId));
+  if (!list.length) throw new Error("복원할 구독이 없어요");
+  let plan: string | null = null;
+  for (const p of list) plan = (await verify(p)) ?? plan;
+  if (!plan) throw new Error("복원할 구독이 없어요");
+  return true;
 }
