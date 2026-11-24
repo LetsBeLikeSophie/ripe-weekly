@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
 
     const left = await remaining(userId);
     if (left.remaining <= 0) return json({ error: "이번 달 물어보기를 다 썼어요", ...left }, 429);
+    const [cap] = await sql`select ripe.free_cap_reached() r, (select plan from ripe.profiles where user_id = ${userId}) plan`;
+    if (cap.plan === "trial" && cap.r) return json({ error: "이번 달 무료 체험 자리가 다 찼어요. 다음 달 1일에 다시 열려요", code: "free_cap", ...left }, 429);
 
     const [r] = await sql`select r.id, r.topic_id, r.title, r.payload, t.title as topic_title, t.user_request from ripe.reports r join ripe.topics t on t.id = r.topic_id
       where r.id = ${reportId} and r.user_id = ${userId} and r.status = 'succeeded'`;

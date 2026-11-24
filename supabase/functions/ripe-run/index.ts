@@ -273,6 +273,7 @@ Deno.serve(async (req) => {
         select t.* from ripe.topics t
         join ripe.profiles p on p.user_id = t.user_id
         where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus')
+          and (p.plan <> 'trial' or not ripe.free_cap_reached())
           and not exists (select 1 from ripe.reports r where r.topic_id = t.id and r.status = 'running' and r.started_at > now() - interval '30 minutes')
         order by t.next_run_at limit 5`;
       const started: string[] = [];
@@ -290,6 +291,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(topicId)) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [prof] = await sql`select plan from ripe.profiles where user_id = ${userId}`;
     if (prof?.plan === "expired") return json({ error: "체험이 끝났어요", code: "trial_expired" }, 402);
+    if (prof?.plan === "trial" && (await sql`select ripe.free_cap_reached() r`)[0].r) return json({ error: "이번 달 무료 체험 자리가 다 찼어요. 다음 달 1일에 다시 열려요", code: "free_cap" }, 402);
     const [topic] = await sql`select * from ripe.topics where id = ${topicId} and user_id = ${userId}`;
     if (!topic) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [running] = await sql`select id from ripe.reports where topic_id = ${topicId} and status = 'running' and started_at > now() - interval '30 minutes'`;
