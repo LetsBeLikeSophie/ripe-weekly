@@ -16,7 +16,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0]; // 월~일 순서로 보여 준다 (cron 은
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo, Consolas, monospace" });
 
 export default function TopicSettings() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, swap, request, answer } = useLocalSearchParams<{ id: string; swap?: string; request?: string; answer?: string }>();
   const [t, setT] = useState<Topic | null>(null);
   const [log, setLog] = useState<PromptVersion[]>([]);
   const [whenOpen, setWhenOpen] = useState(false);
@@ -60,6 +60,22 @@ export default function TopicSettings() {
           {/* 켜 둔 리포트 수가 요금제 상한이면 서버가 막는다 → 상한 안내로 */}
           <Switch on={t.enabled} onChange={(v) => save({ enabled: v }).catch(() => { load(); router.push("/limit"); })} label={`${t.title} 리포트 켜기`} />
         </View>
+
+        {/* 상한 안내에서 "기존 리포트 바꾸기"로 왔을 때: 토글을 가리키는 말풍선 */}
+        {swap === "1" ? (
+          <View style={{ alignItems: "flex-end", marginTop: -6 }} accessibilityLiveRegion="polite">
+            <View style={{ width: 12, height: 12, backgroundColor: color.ink, transform: [{ rotate: "45deg" }], marginRight: 18, marginBottom: -6 }} />
+            <View style={{ backgroundColor: color.ink, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, gap: 8, maxWidth: 300 }}>
+              <T v="smallBold" c={color.white}>{t.enabled ? "끄거나 삭제하면 새 리포트를 받을 수 있어요" : "꺼졌어요. 이제 새 리포트를 받을 수 있어요"}</T>
+              {!t.enabled && request ? (
+                <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: "/generating", params: { request, answer: answer || undefined } })}
+                  style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.white, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+                  <T v="microBold" c={color.ink}>새 리포트 이어서 만들기</T>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
 
         {look ? (
           <View style={{ backgroundColor: color.white, borderRadius: 16, padding: 14, gap: 14 }}>

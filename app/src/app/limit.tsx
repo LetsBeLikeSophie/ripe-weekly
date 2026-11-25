@@ -1,13 +1,14 @@
 // S_Limit: 베이직은 리포트 1개까지 → 플러스로 바꾸기 / 기존 리포트 바꾸기
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Sheet } from "../components/Sheet";
 import { ButtonPair, ChoiceCard, T } from "../components/ui";
 import { color, radius } from "../theme/tokens";
 import { listTopics, Topic } from "../lib/api";
 
 export default function Limit() {
+  const { request, answer } = useLocalSearchParams<{ request?: string; answer?: string }>();
   const [pick, setPick] = useState<"plus" | "swap">("plus");
   const [first, setFirst] = useState<Topic | null>(null);
   useEffect(() => { listTopics().then((t) => setFirst(t.find((x) => x.enabled) ?? t[0] ?? null)); }, []);
@@ -19,7 +20,8 @@ export default function Limit() {
     <Sheet title="베이직은 리포트 1개까지예요" footer={
       <ButtonPair label="확인" onCancel={() => router.back()} onPress={() => {
         if (pick === "plus") router.replace({ pathname: "/paywall", params: { plan: "plus" } });
-        else if (first) router.replace({ pathname: "/topic/[id]/settings", params: { id: first.id } });
+        // 설정에서 "끄거나 삭제" 말풍선을 띄우고, 끄면 만들던 리포트를 이어서 만든다
+        else if (first) router.replace({ pathname: "/topic/[id]/settings", params: { id: first.id, swap: "1", request: request ?? "", answer: answer ?? "" } });
       }} />
     }>
       <View style={{ gap: 10 }} accessibilityRole="radiogroup">

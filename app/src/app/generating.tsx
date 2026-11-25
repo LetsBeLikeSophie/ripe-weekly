@@ -50,7 +50,7 @@ export default function Generating() {
       if (res.clarify && !alive) setPending({ request: params.request!, at: Date.now(), clarify: { question: res.clarify.question, options: res.clarify.options, hints: res.clarify.hints ?? [] } });
       else clearPending();
       if (!alive) return;
-      if (res.code === "limit") return router.replace("/limit");
+      if (res.code === "limit") return router.replace({ pathname: "/limit", params: { request: params.request!, answer: params.answer ?? "" } });
       if (res.code === "trial_expired") return router.replace("/trial-end");
       if (res.error) return setErr(res.error);
       if (res.clarify) return router.replace({ pathname: "/clarify", params: { request: params.request!, question: res.clarify.question, options: JSON.stringify(res.clarify.options), hints: JSON.stringify(res.clarify.hints ?? []) } });
