@@ -188,16 +188,16 @@ export default function Home() {
                         else router.push({ pathname: "/topic/[id]", params: { id: t.id } });
                       }}
                         style={[{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 72, paddingHorizontal: 14 }, divider(i >= (topics?.length ?? 0) - 1)]}>
-                        <View style={{ opacity: t.enabled ? 1 : 0.6 }}><IconTile icon={t.icon} tint={t.icon_color} title={t.title} size={42} /></View>
+                        <View style={{ opacity: t.enabled ? 1 : 0.45 }}><IconTile icon={t.icon} tint={t.enabled ? t.icon_color : "gray"} title={t.title} size={42} /></View>
                         <View style={{ flex: 1, gap: running ? 5 : 2 }}>
-                          <T v="bodyBold" c={t.enabled ? color.ink : color.text3} style={{ fontSize: 16 }}>{t.title}</T>
+                          <T v="bodyBold" c={t.enabled ? color.ink : "#9A9A9A"} style={{ fontSize: 16 }}>{t.title}</T>
                           {running ? (
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                               <View style={{ flex: 1, maxWidth: 140 }}><ProgressBar value={pct / 100} label="이번 주 리포트 만드는 중" /></View>
                               <T v="captionBold" c={color.blue}>만드는 중 {pct}%</T>
                             </View>
                           ) : (
-                            <T v="caption" c={t.enabled ? color.text3 : color.text4}>{t.enabled ? `${scheduleLabel(t.cron).split(" · ")[0]} · 다음은 ${monthDay(t.next_run_at)}` : "쉬는 중"}</T>
+                            <T v="caption" c={t.enabled ? color.text3 : "#9A9A9A"}>{t.enabled ? `${scheduleLabel(t.cron).split(" · ")[0]} · 다음은 ${monthDay(t.next_run_at)}` : "쉬는 중"}</T>
                           )}
                         </View>
                         <Pressable accessibilityRole="link" accessibilityLabel={`${t.title} 설정`} hitSlop={6}
