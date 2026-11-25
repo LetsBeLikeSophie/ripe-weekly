@@ -66,7 +66,7 @@ export default function TopicSettings() {
           <View style={{ alignItems: "flex-end", marginTop: -6 }} accessibilityLiveRegion="polite">
             <View style={{ width: 12, height: 12, backgroundColor: color.ink, transform: [{ rotate: "45deg" }], marginRight: 18, marginBottom: -6 }} />
             <View style={{ backgroundColor: color.ink, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, gap: 8, maxWidth: 300 }}>
-              <T v="smallBold" c={color.white}>{t.enabled ? "끄거나 삭제하면 새 리포트를 받을 수 있어요" : "꺼졌어요. 이제 새 리포트를 받을 수 있어요"}</T>
+              <T v="smallBold" c={color.white}>{t.enabled ? "끄거나 삭제해 보세요" : "꺼졌어요"}</T>
               {!t.enabled && request ? (
                 <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: "/generating", params: { request, answer: answer || undefined } })}
                   style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 36, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: color.white, justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
