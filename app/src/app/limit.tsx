@@ -5,19 +5,21 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Sheet } from "../components/Sheet";
 import { ButtonPair, ChoiceCard, T } from "../components/ui";
 import { color, radius } from "../theme/tokens";
-import { listTopics, Topic } from "../lib/api";
+import { getProfile, listTopics, Topic } from "../lib/api";
 
 export default function Limit() {
   const { request, answer } = useLocalSearchParams<{ request?: string; answer?: string }>();
   const [pick, setPick] = useState<"plus" | "swap">("plus");
   const [first, setFirst] = useState<Topic | null>(null);
+  const [trial, setTrial] = useState(false);
+  useEffect(() => { getProfile().then((p) => setTrial(p?.plan === "trial")).catch(() => {}); }, []);
   useEffect(() => { listTopics().then((t) => setFirst(t.find((x) => x.enabled) ?? t[0] ?? null)); }, []);
   const opts = [
-    { id: "plus" as const, title: "플러스로 바꾸기", side: "월 7,900원", desc: "리포트 3개까지 받아요. 차액만 결제돼요." },
-    { id: "swap" as const, title: "기존 리포트 바꾸기", side: first?.title ?? "", desc: "지금 리포트 대신 새 리포트를 받아요. 지난 리포트는 남아요." },
+    { id: "plus" as const, title: "플러스로 바꾸기", side: "월 7,900원", desc: trial ? "리포트 3개까지 받아요." : "리포트 3개까지 받아요. 차액만 결제돼요." },
+    { id: "swap" as const, title: "기존 리포트 바꾸기", side: "무료", desc: `${first?.title ?? "지금 리포트"} 대신 새 리포트를 받아요. 지난 리포트는 남아요.` },
   ];
   return (
-    <Sheet title="베이직은 리포트 1개까지예요" footer={
+    <Sheet title={trial ? "무료 체험은 리포트 1개까지예요" : "베이직은 리포트 1개까지예요"} footer={
       <ButtonPair label="확인" onCancel={() => router.back()} onPress={() => {
         if (pick === "plus") router.replace({ pathname: "/paywall", params: { plan: "plus" } });
         // 설정에서 "끄거나 삭제" 말풍선을 띄우고, 끄면 만들던 리포트를 이어서 만든다
