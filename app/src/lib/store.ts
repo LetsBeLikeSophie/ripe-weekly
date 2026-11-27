@@ -16,6 +16,18 @@ export function manageSubscriptionUrl() {
 }
 
 let connected = false;
+
+// 구글 플레이가 알려 주는 그 나라 돈 가격 ("₩3,500", "$2.99" …). 못 받으면 null → 화면은 원화로 보인다
+export async function storePrices(): Promise<Record<string, string> | null> {
+  if (Platform.OS !== "android") return null;
+  try {
+    if (!connected) { await initConnection(); connected = true; }
+    const list = ((await fetchProducts({ skus: ALL, type: "subs" })) ?? []) as any[];
+    const out: Record<string, string> = {};
+    for (const p of list) if (p?.id && p?.displayPrice) out[p.id] = p.displayPrice;
+    return Object.keys(out).length ? out : null;
+  } catch { return null; }
+}
 // 게스트로 사면 폰을 바꾸거나 앱을 지우면 구독을 잃는다: 계정 로그인 뒤에만 결제
 async function ready() {
   if (Platform.OS !== "android") throw new Error("결제는 안드로이드 앱에서 할 수 있어요");
