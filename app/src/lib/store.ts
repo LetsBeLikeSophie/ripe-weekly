@@ -9,7 +9,7 @@ import {
 } from "expo-iap";
 import { supabase } from "./supabase";
 
-export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year" } as const;
+export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year", pro_month: "ripe_pro_month", pro_year: "ripe_pro_year" } as const;
 const ALL = Object.values(PRODUCT_IDS) as string[];
 export function manageSubscriptionUrl() {
   return Platform.OS === "ios" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions";
@@ -36,18 +36,27 @@ async function verify(p: Purchase): Promise<string | null> {
   return data?.plan ?? null;
 }
 
-export async function purchase(plan: "basic" | "plus", period: "month" | "year"): Promise<boolean> {
+export async function purchase(plan: "basic" | "plus" | "pro", period: "month" | "year"): Promise<boolean> {
   const uid = await ready();
   const id = PRODUCT_IDS[`${plan}_${period}`];
   const [product] = ((await fetchProducts({ skus: [id], type: "subs" })) ?? []) as any[];
   const offer = product?.subscriptionOffers?.find((o: any) => o.offerTokenAndroid);
   if (!offer) throw new Error("상품 정보를 불러오지 못했어요");
+  // 이미 구독 중이면 새로 하나 더 사지 않고 바꾼다: 올리면 차액만(남은 기간 계산), 내리면 다음 결제일부터
+  const RANK: Record<string, number> = { basic: 1, plus: 2, pro: 3 };
+  const old = (await getAvailablePurchases().catch(() => [] as Purchase[])).find((p) => ALL.includes(p.productId) && p.productId !== id);
+  let change: any = {};
+  if (old?.purchaseToken) {
+    const [oldPlan, oldPeriod] = old.productId.replace("ripe_", "").split("_");
+    const mode = RANK[plan] < RANK[oldPlan] ? "deferred" : RANK[plan] > RANK[oldPlan] && oldPeriod === period ? "charge-prorated-price" : "with-time-proration";
+    change = { purchaseToken: old.purchaseToken, subscriptionProductReplacementParams: { oldProductId: old.productId, replacementMode: mode } };
+  }
 
   return new Promise<boolean>((resolve, reject) => {
     const done = (fn: () => void) => { okSub.remove(); errSub.remove(); fn(); };
     const okSub = purchaseUpdatedListener(async (p) => {
       if (p.productId !== id) return;
-      try { const got = await verify(p); done(() => resolve(got === plan || got === "plus")); }
+      try { const got = await verify(p); done(() => resolve(!!got)); }
       catch (e) { done(() => reject(e)); }
     });
     const errSub = purchaseErrorListener((e) => {
@@ -56,7 +65,7 @@ export async function purchase(plan: "basic" | "plus", period: "month" | "year")
     requestPurchase({
       type: "subs",
       // 영수증에 내 계정 id 를 넣어 두면 서버가 다른 계정의 영수증을 막을 수 있다
-      request: { google: { skus: [id], subscriptionOffers: [{ sku: id, offerToken: offer.offerTokenAndroid }], obfuscatedAccountId: uid } },
+      request: { google: { skus: [id], subscriptionOffers: [{ sku: id, offerToken: offer.offerTokenAndroid }], obfuscatedAccountId: uid, ...change } },
     }).catch((e: any) => done(() => reject(e)));
   });
 }
