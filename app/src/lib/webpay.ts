@@ -2,7 +2,7 @@
 import { router } from "expo-router";
 import { supabase } from "./supabase";
 
-export type WebSub = { plan: "basic" | "plus"; period: "month" | "year"; amount: number; status: "active" | "canceled" | "ended"; current_period_end: string; card_label: string | null };
+export type WebSub = { plan: "basic" | "plus" | "pro"; period: "month" | "year"; amount: number; status: "active" | "canceled" | "ended"; current_period_end: string; card_label: string | null };
 
 export async function callToss(body: object) {
   const { data, error } = await supabase.functions.invoke("ripe-toss", { body });

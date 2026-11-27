@@ -1,7 +1,7 @@
-// 리포트에 물어보기: 질문 자체에 답한다 (내 상황 + 리포트는 배경만, 필요하면 웹 검색) (출처 링크 함께). 한 달 횟수 제한 (체험·베이직 10, 플러스 30)
+// 리포트에 물어보기: 질문 자체에 답한다 (내 상황 + 리포트는 배경만, 필요하면 웹 검색) (출처 링크 함께). 한 달 횟수 제한 (베이직 10, 체험·플러스 30, 프로 100)
 import { callClaude, cors, detectLang, costUsd, extractJson, json, langName, languageOk, MODELS, resolveUser, sql } from "../_shared/shared.ts";
 
-const LIMIT: Record<string, number> = { trial: 10, basic: 10, plus: 30, expired: 0 };
+const LIMIT: Record<string, number> = { trial: 30, basic: 10, plus: 30, pro: 100, expired: 0 };
 
 function monthStart(d = new Date()) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
 function nextMonth(d = new Date()) { return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); }

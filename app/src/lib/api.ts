@@ -18,7 +18,7 @@ export type Topic = {
   id: string; title: string; user_request: string; prompt: string; cron: string; timezone: string; enabled: boolean;
   next_run_at: string | null; last_run_at: string | null; icon: string | null; icon_color: string | null; summary_tags: string[]; depth: string; regions: string[];
 };
-export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "expired"; trial_ends_at: string | null; channels: string[] };
+export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "pro" | "expired"; trial_ends_at: string | null; channels: string[] };
 
 // ---------- 로그인 ----------
 // 첫 리포트는 로그인 없이 받는다: 익명 계정으로 시작했다가 카카오·구글로 로그인하면 같은 계정에 붙인다.

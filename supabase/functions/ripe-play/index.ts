@@ -5,7 +5,7 @@
 import { cors, isInternal, json, resolveUser, sql } from "../_shared/shared.ts";
 
 const PKG = "dev.itssophie.ripeweekly";
-const PRODUCTS = ["ripe_basic_month", "ripe_basic_year", "ripe_plus_month", "ripe_plus_year"];
+const PRODUCTS = ["ripe_basic_month", "ripe_basic_year", "ripe_plus_month", "ripe_plus_year", "ripe_pro_month", "ripe_pro_year"];
 
 // ---- 구글 접근 토큰 (서비스 계정 JWT, RS256) ----
 let cached: { value: string; until: number } | null = null;

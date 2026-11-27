@@ -5,8 +5,8 @@
 // 설정: TOSS_SECRET_KEY = 토스페이먼츠 시크릿 키 (test_sk_ / live_sk_)
 import { cors, isInternal, json, resolveUser, sql } from "../_shared/shared.ts";
 
-const PRICE = { basic: { month: 2900, year: 29000 }, plus: { month: 7900, year: 79000 } } as const;
-const NAME = { basic: "베이직", plus: "플러스" } as const;
+const PRICE = { basic: { month: 3500, year: 35000 }, plus: { month: 5500, year: 55000 }, pro: { month: 12000, year: 120000 } } as const;
+const NAME = { basic: "베이직", plus: "플러스", pro: "프로" } as const;
 type Plan = keyof typeof PRICE;
 type Period = "month" | "year";
 const API = "https://api.tosspayments.com/v1/billing";

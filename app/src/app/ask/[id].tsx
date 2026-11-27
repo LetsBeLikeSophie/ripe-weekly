@@ -9,6 +9,7 @@ import { color, font, radius } from "../../theme/tokens";
 import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
 import { useVoice } from "../../lib/voice";
 import { monthDay } from "../../lib/format";
+import { PLANS } from "../../lib/plans";
 
 // 답 쓰는 중: 점 3개가 차례로 튀어 오른다 (멈춘 것처럼 안 보이게)
 function TypingDots() {
@@ -99,6 +100,7 @@ export default function Ask() {
   useEffect(() => { getReport(id).then(setR); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
   const subject = r?.payload?.items[0]?.name ?? r?.title ?? "";
   const out = left != null && left.remaining <= 0;
+  const up = left == null ? null : left.limit < PLANS.plus.ask ? "plus" : left.limit < PLANS.pro.ask ? "pro" : null; // 다음 요금제
 
   const send = async (text: string) => {
     const t = text.trim(); if (!t || busy || out) return;
@@ -148,8 +150,8 @@ export default function Ask() {
         {out ? (
           <View style={{ marginTop: 8, backgroundColor: color.blueSoft, borderRadius: radius.card, padding: 16, gap: 10 }}>
             <T v="bodyBold" style={{ fontSize: 16 }}>이번 달 물어보기를 다 썼어요</T>
-            <T v="small" c={color.text2}>{monthDay(left?.resets_at)}에 {left?.limit}번이 다시 채워져요. 플러스는 한 달에 30번까지 물어볼 수 있어요.</T>
-            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/paywall", params: { plan: "plus" } })}
+            <T v="small" c={color.text2}>{monthDay(left?.resets_at)}에 {left?.limit}번이 다시 채워져요.{up ? ` ${PLANS[up].name}는 한 달에 ${PLANS[up].ask}번까지 물어볼 수 있어요.` : ""}</T>
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/paywall", params: { plan: up ?? "pro" } })}
               style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.blue, opacity: pressed ? 0.85 : 1 })}>
               <T v="smallBold" c={color.white}>요금제 보기</T>
             </Pressable>

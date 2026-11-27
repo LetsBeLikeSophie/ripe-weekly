@@ -9,9 +9,10 @@ import { Switch } from "../components/Switch";
 import { color, font, radius, space } from "../theme/tokens";
 import { getConsents, getProfile, Profile, saveConsents, signOut, updateProfile } from "../lib/api";
 import { supabase } from "../lib/supabase";
+import { PAID, PLANS, won } from "../lib/plans";
 
 const LANG: Record<string, string> = { ko: "한국어", en: "English", ja: "日本語" };
-const PLAN: Record<string, string> = { basic: "베이직 · 월 2,900원", plus: "플러스 · 월 7,900원", expired: "체험 끝남" };
+const PLAN: Record<string, string> = { ...Object.fromEntries(PAID.map((k) => [k, `${PLANS[k].name} · 월 ${won(PLANS[k].month)}`])), expired: "체험 끝남" };
 const CH = [{ id: "app", name: "앱 알림" }, { id: "kakao", name: "카카오톡" }, { id: "email", name: "이메일" }] as const;
 const OPT = [
   { id: "personalize_from_activity", title: "읽은 기록으로 맞추기", off: "피드백으로만 맞춰요" },
@@ -62,7 +63,7 @@ export default function ProfileScreen() {
         </View>
 
         <LinkRows chevron={false} style={box} rows={[
-          { label: "요금제", value: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push(Platform.OS === "web" && (p?.plan === "basic" || p?.plan === "plus") ? "/subscription" : "/paywall") },
+          { label: "요금제", value: p?.plan === "trial" ? `무료 체험 · ${days}일 남음` : PLAN[p?.plan ?? ""] ?? "", onPress: () => router.push(Platform.OS === "web" && (p?.plan === "basic" || p?.plan === "plus" || p?.plan === "pro") ? "/subscription" : "/paywall") },
           { label: "언어", value: LANG[p?.language ?? "ko"] ?? p?.language, onPress: () => router.push("/language") },
         ]} />
 

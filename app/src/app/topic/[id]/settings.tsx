@@ -8,7 +8,8 @@ import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, Text
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
-import { getProfile, getTopic, listPromptVersions, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { getProfile, getTopic, listPromptVersions, listTopics, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { cronDays, nextPlan, PLANS, weekLimit } from "../../../lib/plans";
 import { DAYS, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
 
 const HOURS = [7, 8, 12, 19];
@@ -26,12 +27,21 @@ export default function TopicSettings() {
   const [look, setLook] = useState(false); // 아이콘·색 고르기 펼침
   const [name, setName] = useState<string | null>(null); // 이름 고치는 중
 
-  const [max, setMax] = useState(1); // 한 주에 받는 횟수 상한: 체험·베이직 1, 플러스 2 (서버도 같게 막는다)
-  const load = useCallback(() => { getTopic(id).then(setT); listPromptVersions(id).then(setLog); getProfile().then((p) => setMax(p?.plan === "plus" ? 2 : 1)); }, [id]);
+  // 한 주에 받는 리포트 수 (요금제 한도) 안에서 나눠 쓴다: 다른 켜 둔 리포트가 쓰는 만큼 빼고 남은 게 이 리포트 몫 (서버도 같게 막는다)
+  const [limit, setLimit] = useState(1);
+  const [plan, setPlan] = useState<string | null>(null);
+  const [others, setOthers] = useState(0);
+  const load = useCallback(() => {
+    getTopic(id).then(setT); listPromptVersions(id).then(setLog);
+    getProfile().then((p) => { setPlan(p?.plan ?? null); setLimit(weekLimit(p?.plan)); });
+    listTopics().then((all) => setOthers(all.filter((x) => x.enabled && x.id !== id).reduce((s, x) => s + cronDays(x.cron), 0)));
+  }, [id]);
   useFocusEffect(load);
   if (!t) return <Sheet tall closeX={false}><View style={{ height: 240 }} /></Sheet>;
 
   const c = parseCron(t.cron);
+  const max = Math.max(1, limit - others); // 이 리포트가 고를 수 있는 요일 수
+  const up = nextPlan(plan);
   const save = async (patch: Partial<Topic> & { icon_source?: string }) => { setT({ ...t, ...patch }); await updateTopic(id, patch as any); };
   const saveName = () => {
     const v = (name ?? "").trim().slice(0, 60);
@@ -120,7 +130,7 @@ export default function TopicSettings() {
                 {WEEK.map((i) => {
                   const d = DAYS[i];
                   const on = c.days.includes(i);
-                  const full = !on && max > 1 && c.days.length >= max; // 플러스가 2개를 다 골랐으면 나머지는 흐리게
+                  const full = !on && max > 1 && c.days.length >= max; // 몫을 다 골랐으면 나머지는 흐리게
                   return (
                     <ChoiceCard key={d} role="button" on={on} onPress={() => {
                       if (full) return;
@@ -134,13 +144,16 @@ export default function TopicSettings() {
                   );
                 })}
               </View>
-              {max === 1 ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="플러스로 주 2번 받기" onPress={() => router.push({ pathname: "/paywall", params: { plan: "plus" } })}
-                  style={({ pressed }) => ({ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: color.blueSoft, opacity: pressed ? 0.7 : 1 })}>
-                  <Icon name="lock" size={14} stroke={color.blue} width={2.2} />
-                  <T v="microBold" c={color.blue}>주 2번 받기 · 플러스</T>
-                </Pressable>
-              ) : null}
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <T v="microBold" c={color.text3}>{`한 주 ${(t.enabled ? others : 0) + c.days.length}/${limit}번`}</T>
+                {up && c.days.length >= max ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${PLANS[up].name}로 더 받기`} onPress={() => router.push({ pathname: "/paywall", params: { plan: up } })}
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: color.blueSoft, opacity: pressed ? 0.7 : 1 })}>
+                    <Icon name="lock" size={14} stroke={color.blue} width={2.2} />
+                    <T v="microBold" c={color.blue}>{`더 받기 · ${PLANS[up].name}`}</T>
+                  </Pressable>
+                ) : null}
+              </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
                 {HOURS.map((h) => {
                   const on = c.hour === h;

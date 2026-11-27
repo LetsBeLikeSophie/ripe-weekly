@@ -272,7 +272,7 @@ Deno.serve(async (req) => {
       const due = await sql`
         select t.* from ripe.topics t
         join ripe.profiles p on p.user_id = t.user_id
-        where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus')
+        where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus','pro')
           and (p.plan <> 'trial' or not ripe.free_cap_reached())
           and not exists (select 1 from ripe.reports r where r.topic_id = t.id and r.status = 'running' and r.started_at > now() - interval '30 minutes')
         order by t.next_run_at limit 5`;

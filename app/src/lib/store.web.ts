@@ -3,11 +3,11 @@
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { callToss, loggedInUser } from "./webpay";
 
-export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year" } as const;
+export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year", pro_month: "ripe_pro_month", pro_year: "ripe_pro_year" } as const;
 export function manageSubscriptionUrl() { return "/subscription"; }
 
 // 카드 등록 창으로 넘어간다 (돌아오면 /pay-confirm 이 결제를 마무리)
-export async function purchase(plan: "basic" | "plus", period: "month" | "year"): Promise<boolean> {
+export async function purchase(plan: "basic" | "plus" | "pro", period: "month" | "year"): Promise<boolean> {
   const u = await loggedInUser();
   const clientKey = process.env.EXPO_PUBLIC_TOSS_CLIENT_KEY;
   if (!clientKey) throw new Error("아직 웹 결제가 준비되지 않았어요");

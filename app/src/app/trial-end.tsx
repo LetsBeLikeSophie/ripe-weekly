@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { Brand, Button, divider, Group, Hand, IconButton, Screen, T, Title } from "../components/ui";
 import { color, font, radius } from "../theme/tokens";
+import { PLANS, won } from "../lib/plans";
 import { listReports, listTopics, Report, Topic } from "../lib/api";
 
 export default function TrialEnd() {
@@ -16,7 +17,7 @@ export default function TrialEnd() {
   return (
     <Screen scroll top={<Brand right={<View style={{ marginRight: -6 }}><IconButton name="close" label="닫기" onPress={() => router.replace("/home")} /></View>} />} footer={
       <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: "row" }}><Button label="요금제 보기 · 월 2,900원부터" onPress={() => router.push("/paywall")} /></View>
+        <View style={{ flexDirection: "row" }}><Button label={`요금제 보기 · 월 ${won(PLANS.basic.month)}부터`} onPress={() => router.push("/paywall")} /></View>
         <View style={{ flexDirection: "row" }}><Button kind="secondary" label="지난 리포트만 볼게요" onPress={() => router.replace("/home")} /></View>
       </View>
     }>

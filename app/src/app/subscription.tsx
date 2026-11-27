@@ -29,7 +29,7 @@ export default function Subscription() {
     <Screen top={<TopBar title="내 구독" label="돌아가기" />} footer={s === undefined ? undefined : footer}>
       {live ? (
         <InfoRows rows={[
-          { k: "요금제", v: `${s!.plan === "plus" ? "플러스" : "베이직"} · ${s!.period === "year" ? "연" : "월"} ${won(s!.amount)}` },
+          { k: "요금제", v: `${s!.plan === "pro" ? "프로" : s!.plan === "plus" ? "플러스" : "베이직"} · ${s!.period === "year" ? "연" : "월"} ${won(s!.amount)}` },
           { k: s!.status === "canceled" ? "끝나는 날" : "다음 결제", v: monthDay(s!.current_period_end) },
           ...(s!.card_label ? [{ k: "카드", v: s!.card_label }] : []),
         ]} />

@@ -1,4 +1,4 @@
-// B13 요금제: 월간/연간, 베이직·플러스, 자동 결제 안내, 약관·구매 복원
+// B13 요금제: 월간/연간, 베이직·플러스(추천)·프로, 자동 결제 안내, 약관·구매 복원
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { B, Button, ChoiceCard, NavBar, Segmented, T, Title } from "../components/ui";
 import { color, font, radius, space } from "../theme/tokens";
 import { purchase, restore } from "../lib/store";
+import { PaidPlan, PAID, PLANS, won } from "../lib/plans";
 
 function FooterLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -18,14 +19,15 @@ function FooterLink({ label, onPress }: { label: string; onPress: () => void }) 
 export default function Paywall() {
   const inset = useSafeAreaInsets();
   const params = useLocalSearchParams<{ plan?: string; fail?: string }>();
-  const [plan, setPlan] = useState<"basic" | "plus">(params.plan === "plus" ? "plus" : "basic");
+  const [plan, setPlan] = useState<PaidPlan>(PAID.includes(params.plan as PaidPlan) ? (params.plan as PaidPlan) : "plus");
   const [Y, setY] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(params.fail ? "카드 등록을 마치지 못했어요" : "");
-  const list = [
-    { id: "basic" as const, name: "베이직", price: Y ? "29,000원" : "2,900원", unit: Y ? " /년" : " /월", best: true, feats: ["내 맞춤 리포트 1개 · 주 1번", "물어보기 월 10번"] },
-    { id: "plus" as const, name: "플러스", price: Y ? "79,000원" : "7,900원", unit: Y ? " /년" : " /월", best: false, feats: ["내 맞춤 리포트 3개 · 주 2번까지", "물어보기 월 30번"] },
-  ];
+  const FEATS: Record<PaidPlan, string> = { basic: "한 주에 리포트 1번", plus: "한 주에 리포트 3번 · 나눠 받기", pro: "한 주에 리포트 7번 · 매일 받기도" };
+  const list = PAID.map((id) => ({
+    id, name: PLANS[id].name, price: won(Y ? PLANS[id].year : PLANS[id].month), unit: Y ? " /년" : " /월", best: id === "plus",
+    feats: [FEATS[id], `물어보기 월 ${PLANS[id].ask}번`],
+  }));
   const cur = list.find((p) => p.id === plan)!;
   // 웹 결제(토스)는 키가 있을 때만. 없으면 앱에서 구독하라고 안내
   const canPay = Platform.OS !== "web" || !!process.env.EXPO_PUBLIC_TOSS_CLIENT_KEY;
