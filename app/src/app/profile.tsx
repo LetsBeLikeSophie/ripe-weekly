@@ -13,7 +13,7 @@ import { PAID, PaidPlan, planName, PLANS, won } from "../lib/plans";
 import { t } from "../lib/i18n";
 
 // 언어 이름은 그 나라 말 그대로 (한국어 / English / 日本語)
-const LANG: Record<string, string> = { ko: "\uD55C\uAD6D\uC5B4", en: "English", ja: "日本語" };
+const LANG: Record<string, string> = { ko: "\uD55C\uAD6D\uC5B4", en: "English", ja: "日本語", zh: "简体中文", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", it: "Italiano", vi: "Tiếng Việt", th: "ไทย", id: "Bahasa Indonesia" };
 const planLabel = (k?: string | null) => k === "expired" ? t("체험 끝남") : PAID.includes(k as PaidPlan) ? `${planName(k as PaidPlan)} · ${t("월 {price}", { price: won(PLANS[k as PaidPlan].month) })}` : "";
 // 글자는 화면 언어가 바뀔 수 있어 그릴 때 만든다
 const channels = () => [{ id: "app", name: t("앱 알림") }, { id: "kakao", name: t("카카오톡") }, { id: "email", name: t("이메일") }] as const;

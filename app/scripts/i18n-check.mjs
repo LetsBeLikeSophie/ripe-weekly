@@ -25,9 +25,14 @@ function dict(lang) {
   }
   return keys;
 }
-const D = { en: dict("en"), ja: dict("ja") };
+function json(lang) {
+  const f = path.join(root, "lib", "i18n", lang, "strings.json");
+  return fs.existsSync(f) ? new Set(Object.keys(JSON.parse(fs.readFileSync(f, "utf8")))) : new Set();
+}
+const LANGS = ["en", "ja", "zh", "es", "fr", "de", "pt", "it", "vi", "th", "id"];
+const D = Object.fromEntries(LANGS.map((l) => [l, l === "en" || l === "ja" ? dict(l) : json(l)]));
 
-const missing = { en: new Set(), ja: new Set() };
+const missing = Object.fromEntries(LANGS.map((l) => [l, new Set()]));
 const leftover = [];
 const KO = /[가-힣]/;
 for (const p of files) {
@@ -35,7 +40,7 @@ for (const p of files) {
   const src = fs.readFileSync(p, "utf8");
   for (const m of src.matchAll(/\bt\(\s*("(?:[^"\\]|\\.)*")/g)) {
     const k = JSON.parse(m[1]);
-    for (const l of ["en", "ja"]) if (!D[l].has(k)) missing[l].add(k);
+    for (const l of LANGS) if (!D[l].has(k)) missing[l].add(k);
   }
   src.split(/\r?\n/).forEach((line, i) => {
     let s = line.replace(/\/\/.*$/, "").replace(/\{\/\*.*?\*\/\}/g, "").replace(/\/\*.*?\*\//g, "");
@@ -43,7 +48,7 @@ for (const p of files) {
     if (KO.test(s)) leftover.push(`${path.relative(root, p)}:${i + 1}: ${line.trim().slice(0, 120)}`);
   });
 }
-for (const l of ["en", "ja"]) {
+for (const l of LANGS) {
   console.log(`\n[${l}] 사전에 없는 열쇠 ${missing[l].size}개`);
   for (const k of missing[l]) console.log("  " + JSON.stringify(k));
 }

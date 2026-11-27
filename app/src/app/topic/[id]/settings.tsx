@@ -11,7 +11,7 @@ import { color, font, iconTint, radius } from "../../../theme/tokens";
 import { getProfile, getTopic, listPromptVersions, listTopics, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { cronDays, nextPlan, planName, weekLimit } from "../../../lib/plans";
 import { getLang, t } from "../../../lib/i18n";
-import { DAYS, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
+import { DAYS, daySep, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
 
 const HOURS = [7, 8, 12, 19];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // 월~일 순서로 보여 준다 (cron 은 0=일)
@@ -121,7 +121,7 @@ export default function TopicSettings() {
             style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 56, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
               <Icon name="clock" size={18} stroke={color.blue} />
-              <T v="bodyBold">{c.days.length === 7 ? t("매일") : t("매주 {days}", { days: WEEK.filter((d) => c.days.includes(d)).map((d) => DAYS[d]).join(getLang() === "en" ? ", " : "·") })} · {hourLabel(c.hour)}</T>
+              <T v="bodyBold">{c.days.length === 7 ? t("매일") : t("매주 {days}", { days: WEEK.filter((d) => c.days.includes(d)).map((d) => DAYS[d]).join(daySep()) })} · {hourLabel(c.hour)}</T>
             </View>
             <View style={{ transform: [{ rotate: whenOpen ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={18} stroke={color.text4} width={2.2} /></View>
           </Pressable>
