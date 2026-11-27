@@ -9,22 +9,23 @@ import { listTopics } from "../lib/api";
 import { useVoice } from "../lib/voice";
 import { supabase } from "../lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { t } from "../lib/i18n";
 
 const DRAFT = "ripe.createDraft"; // 다른 화면에 갔다 와도 적던 글을 그대로
 
-const EXAMPLES = [
-  "카페 창업 준비 중, 디저트·음료 트렌드",
-  "쿠팡에서 생활용품 파는데, 요즘 뜰 만한 상품 아이디어",
-  "대학원생, 배터리 소재 쪽 새 논문을 쉽게",
+const EXAMPLES = () => [
+  t("카페 창업 준비 중, 디저트·음료 트렌드"),
+  t("쿠팡에서 생활용품 파는데, 요즘 뜰 만한 상품 아이디어"),
+  t("대학원생, 배터리 소재 쪽 새 논문을 쉽게"),
 ];
 // "뭘 써야 할지 모르겠어요": 먼저 쓰는 요령, 그다음 많이 받는 주제
-const TIPS: [string, string][] = [
-  ["나는 누구", "카페 사장, 대학원생, 쇼핑몰 운영"],
-  ["궁금한 것", "잘 팔릴 상품, 새 논문, 신메뉴"],
-  ["어디 기준", "국내만, 해외까지"],
-  ["뺄 것", "음료는 빼고, 광고성 글 빼고"],
+const TIPS = (): [string, string][] => [
+  [t("나는 누구"), t("카페 사장, 대학원생, 쇼핑몰 운영")],
+  [t("궁금한 것"), t("잘 팔릴 상품, 새 논문, 신메뉴")],
+  [t("어디 기준"), t("국내만, 해외까지")],
+  [t("뺄 것"), t("음료는 빼고, 광고성 글 빼고")],
 ];
-const POPULAR = ["디저트·카페", "잘 팔릴 상품", "AI 새 소식", "과학·연구", "릴스·숏폼", "부동산"];
+const POPULAR = () => [t("디저트·카페"), t("잘 팔릴 상품"), t("AI 새 소식"), t("과학·연구"), t("릴스·숏폼"), t("부동산")];
 
 export default function Create() {
   const [text, setText] = useState("");
@@ -39,11 +40,11 @@ export default function Create() {
 
   // 적던 글: 열 때 불러오고, 바뀔 때마다 저장. 만들기를 누르면 지운다
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { AsyncStorage.getItem(DRAFT).then((d) => { if (d) setText((t) => t || d); }).finally(() => setLoaded(true)); }, []);
+  useEffect(() => { AsyncStorage.getItem(DRAFT).then((d) => { if (d) setText((cur) => cur || d); }).finally(() => setLoaded(true)); }, []);
   useEffect(() => { if (loaded) AsyncStorage.setItem(DRAFT, text).catch(() => {}); }, [text, loaded]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) listTopics().then((t) => setHasTopics(t.length > 0)).catch(() => {}); });
+    supabase.auth.getSession().then(({ data }) => { if (data.session) listTopics().then((ts) => setHasTopics(ts.length > 0)).catch(() => {}); });
   }, []);
 
   // 누르면 바로 '만드는 중' 화면으로 간다 (설정 만들기·질문 하나는 그 화면에서)
@@ -59,41 +60,41 @@ export default function Create() {
       {/* 아래 탭이 있을 땐 버튼을 띄우지 않고 입력칸 바로 아래에 둔다 (글을 가리지 않게) */}
       <Screen scroll style={{ gap: 20 }} footer={hasTopics ? undefined :
         <>
-          <View style={{ flexDirection: "row" }}><Button label="첫 리포트 받아 보기" onPress={submit} loading={busy} disabled={!text.trim()} /></View>
-          <T v="caption" c={color.text3} style={{ textAlign: "center" }}>무료로 1번 받아 볼 수 있어요</T>
+          <View style={{ flexDirection: "row" }}><Button label={t("첫 리포트 받아 보기")} onPress={submit} loading={busy} disabled={!text.trim()} /></View>
+          <T v="caption" c={color.text3} style={{ textAlign: "center" }}>{t("무료로 1번 받아 볼 수 있어요")}</T>
         </>
       }>
         <View style={{ marginTop: 8, marginLeft: -10 }}>
-          {hasTopics ? <View style={{ height: 44 }} /> : <IconButton name="back" label="뒤로" onPress={() => router.back()} />}
+          {hasTopics ? <View style={{ height: 44 }} /> : <IconButton name="back" label={t("뒤로")} onPress={() => router.back()} />}
         </View>
         <View style={{ gap: 6 }}>
-          <Hand lg>편하게 한 줄이면 돼요</Hand>
-          <Title size="h1" color={color.ink}>{"어떤 트렌드가\n궁금하세요?"}</Title>
+          <Hand lg>{t("편하게 한 줄이면 돼요")}</Hand>
+          <Title size="h1" color={color.ink}>{t("어떤 트렌드가\n궁금하세요?")}</Title>
         </View>
 
         <View style={{ gap: 10 }}>
           <View>
-            <TextInput accessibilityLabel="어떤 트렌드가 궁금한지 적기" value={text} onChangeText={setText} multiline
-              placeholder="예: 카페 창업 준비 중인데 디저트랑 음료 트렌드가 궁금해요" placeholderTextColor={color.text4}
+            <TextInput accessibilityLabel={t("어떤 트렌드가 궁금한지 적기")} value={text} onChangeText={setText} multiline
+              placeholder={t("예: 카페 창업 준비 중인데 디저트랑 음료 트렌드가 궁금해요")} placeholderTextColor={color.text4}
               style={{ minHeight: 100, borderWidth: 2, borderColor: color.blue, borderRadius: radius.card, paddingTop: 14, paddingBottom: 14, paddingLeft: 16, paddingRight: 64,
                 fontFamily: font.body, fontSize: 16, lineHeight: 24, color: color.ink, backgroundColor: color.white, textAlignVertical: "top" }} />
             {/* 음성 입력: 웹은 브라우저 받아쓰기. 앱은 음성 인식 모듈을 붙이기 전까지 표시만 */}
-            <MicButton on={listening} onPress={mic} label="말로 입력하기" size={46} round={radius.pill} style={{ position: "absolute", right: 10, bottom: 12 }} />
+            <MicButton on={listening} onPress={mic} label={t("말로 입력하기")} size={46} round={radius.pill} style={{ position: "absolute", right: 10, bottom: 12 }} />
           </View>
           {listening ? (
             <View accessibilityRole="text" style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.blue, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: "row", alignItems: "center", gap: 3, height: 22 }}>
                 {[0.55, 0.9, 1, 0.75, 0.5].map((h, i) => <View key={i} style={{ width: 4, height: `${h * 100}%`, borderRadius: 2, backgroundColor: color.white }} />)}
               </View>
-              <T v="smallBold" c={color.white}>듣고 있어요… 편하게 말해 주세요</T>
+              <T v="smallBold" c={color.white}>{t("듣고 있어요… 편하게 말해 주세요")}</T>
             </View>
           ) : null}
-          {hasTopics ? <View style={{ flexDirection: "row" }}><Button label="리포트 만들기" onPress={submit} loading={busy} disabled={!text.trim()} /></View> : null}
+          {hasTopics ? <View style={{ flexDirection: "row" }}><Button label={t("리포트 만들기")} onPress={submit} loading={busy} disabled={!text.trim()} /></View> : null}
         </View>
 
         <View style={{ gap: 10 }}>
-          <T v="smallBold">이렇게 써 보세요</T>
-          {EXAMPLES.map((e) => (
+          <T v="smallBold">{t("이렇게 써 보세요")}</T>
+          {EXAMPLES().map((e) => (
             <Pressable key={e} accessibilityRole="button" onPress={() => setText(e)}
               style={{ minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.blueLine, justifyContent: "center" }}>
               <T v="small">“{e}”</T>
@@ -101,20 +102,20 @@ export default function Create() {
           ))}
         </View>
 
-        {!lost ? <TextButton label="뭘 써야 할지 모르겠어요" c={color.blue} align="flex-start" underline onPress={() => setLost(true)} /> : (
+        {!lost ? <TextButton label={t("뭘 써야 할지 모르겠어요")} c={color.blue} align="flex-start" underline onPress={() => setLost(true)} /> : (
           <View style={{ gap: 10 }}>
-            <T v="smallBold">이것만 넣으면 돼요</T>
+            <T v="smallBold">{t("이것만 넣으면 돼요")}</T>
             <View style={{ backgroundColor: color.white, borderRadius: radius.card, padding: 14, gap: 10 }}>
-              {TIPS.map(([k, ex]) => (
+              {TIPS().map(([k, ex]) => (
                 <View key={k} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
                   <Icon name="check" size={18} stroke={color.blue} />
                   <T v="small" style={{ flex: 1 }}><T v="smallBold">{k}</T>  <T v="small" c={color.text3}>{ex}</T></T>
                 </View>
               ))}
             </View>
-            <T v="smallBold" style={{ marginTop: 6 }}>요즘 많이 받아 보는 주제예요</T>
+            <T v="smallBold" style={{ marginTop: 6 }}>{t("요즘 많이 받아 보는 주제예요")}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {POPULAR.map((p) => (
+              {POPULAR().map((p) => (
                 <Tile key={p} onPress={() => setText(p)} style={{ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, paddingHorizontal: 4 }}>
                   <T v="smallBold" style={{ textAlign: "center" }}>{p}</T>
                 </Tile>

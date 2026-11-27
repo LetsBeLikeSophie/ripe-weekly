@@ -9,22 +9,23 @@ import { color, font, radius } from "../../theme/tokens";
 import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
 import { useVoice } from "../../lib/voice";
 import { monthDay } from "../../lib/format";
-import { PLANS } from "../../lib/plans";
+import { planName, PLANS } from "../../lib/plans";
+import { t } from "../../lib/i18n";
 
 // 답 쓰는 중: 점 3개가 차례로 튀어 오른다 (멈춘 것처럼 안 보이게)
 function TypingDots() {
-  const t = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: Platform.OS !== "web" }));
+    const loop = Animated.loop(Animated.timing(anim, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: Platform.OS !== "web" }));
     loop.start();
     return () => loop.stop();
-  }, [t]);
+  }, [anim]);
   return (
-    <View accessibilityLabel="답변 작성 중" style={{ alignSelf: "flex-start", flexDirection: "row", gap: 5, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: color.white, borderRadius: radius.pill }}>
+    <View accessibilityLabel={t("답변 작성 중")} style={{ alignSelf: "flex-start", flexDirection: "row", gap: 5, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: color.white, borderRadius: radius.pill }}>
       {[0, 1, 2].map((i) => {
         const a = 0.05 + i * 0.2;
-        const up = t.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0, 0, -5, 0, 0] });
-        const op = t.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0.35, 0.35, 1, 0.35, 0.35] });
+        const up = anim.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0, 0, -5, 0, 0] });
+        const op = anim.interpolate({ inputRange: [0, a, a + 0.2, a + 0.4, 1], outputRange: [0.35, 0.35, 1, 0.35, 0.35] });
         return <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: color.blue, opacity: op, transform: [{ translateY: up }] }} />;
       })}
     </View>
@@ -33,9 +34,9 @@ function TypingDots() {
 
 // 예전에 JSON 꼴 그대로 저장된 답도 글만 보이게 한다
 function tidy(text: string) {
-  let t = text.replace(/<\/?cite[^>]*>/g, "");
-  if (t.startsWith("{\"answer\"")) t = t.replace(/^\{"answer":\s*"/, "").replace(/"\s*,\s*"suggestions"[\s\S]*$/, "").replace(/\\n/g, "\n").replace(/\\"/g, '"');
-  return t;
+  let s = text.replace(/<\/?cite[^>]*>/g, "");
+  if (s.startsWith("{\"answer\"")) s = s.replace(/^\{"answer":\s*"/, "").replace(/"\s*,\s*"suggestions"[\s\S]*$/, "").replace(/\\n/g, "\n").replace(/\\"/g, '"');
+  return s;
 }
 
 // 한 줄 안의 **굵게**
@@ -103,12 +104,12 @@ export default function Ask() {
   const up = left == null ? null : left.limit < PLANS.plus.ask ? "plus" : left.limit < PLANS.pro.ask ? "pro" : null; // 다음 요금제
 
   const send = async (text: string) => {
-    const t = text.trim(); if (!t || busy || out) return;
+    const txt = text.trim(); if (!txt || busy || out) return;
     setQ(""); setBusy(true); setSugg([]);
-    setMsgs((m) => [...m, { id: "u" + Date.now(), role: "user", content: t, created_at: new Date().toISOString() }]);
-    const res = await ask(id, t);
+    setMsgs((m) => [...m, { id: "u" + Date.now(), role: "user", content: txt, created_at: new Date().toISOString() }]);
+    const res = await ask(id, txt);
     if (res.code === "limit") setLeft((l) => l && { ...l, remaining: 0 });
-    else if (res.error) setMsgs((m) => [...m, { id: "e" + Date.now(), role: "assistant", content: res.error!, created_at: "" }]);
+    else if (res.error) setMsgs((m) => [...m, { id: "e" + Date.now(), role: "assistant", content: t(res.error!), created_at: "" }]);
     else {
       setMsgs((m) => [...m, { id: "a" + Date.now(), role: "assistant", content: res.answer ?? "", sources: res.sources ?? null, created_at: new Date().toISOString() }]);
       setLeft((l) => l && { ...l, remaining: res.remaining ?? l.remaining });
@@ -121,10 +122,10 @@ export default function Ask() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[{ flex: 1, backgroundColor: color.bg, paddingTop: inset.top }, vh ? { height: vh, maxHeight: vh } : null]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingBottom: 12, paddingTop: 8, borderBottomWidth: 1, borderColor: color.line }}>
-        <IconButton name="back" label="리포트로" onPress={() => router.back()} />
+        <IconButton name="back" label={t("리포트로")} onPress={() => router.back()} />
         <View style={{ flex: 1 }}>
-          <T v="bodyBold" lines={1}>{subject} 리포트에 물어보기</T>
-          <T v="micro" c={out ? color.red : color.text4}>{left ? `이번 달 ${left.remaining}번 남았어요` : " "}</T>
+          <T v="bodyBold" lines={1}>{t("{subject} 리포트에 물어보기", { subject })}</T>
+          <T v="micro" c={out ? color.red : color.text4}>{left ? t("이번 달 {n}번 남았어요", { n: left.remaining }) : " "}</T>
         </View>
       </View>
 
@@ -140,7 +141,7 @@ export default function Ask() {
               <Rich text={m.content} c={color.ink} />
               {m.sources?.length ? m.sources.map((s) => (
                 <Pressable key={s.url} accessibilityRole="link" onPress={() => Linking.openURL(s.url)}>
-                  <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <B c={color.blue}>보기 →</B></T>
+                  <T v="micro" c={color.text4} lines={1}>{s.title || s.url} <B c={color.blue}>{t("보기 →")}</B></T>
                 </Pressable>
               )) : null}
             </View>
@@ -149,11 +150,11 @@ export default function Ask() {
         {busy ? <TypingDots /> : null}
         {out ? (
           <View style={{ marginTop: 8, backgroundColor: color.blueSoft, borderRadius: radius.card, padding: 16, gap: 10 }}>
-            <T v="bodyBold" style={{ fontSize: 16 }}>이번 달 물어보기를 다 썼어요</T>
-            <T v="small" c={color.text2}>{monthDay(left?.resets_at)}에 {left?.limit}번이 다시 채워져요.{up ? ` ${PLANS[up].name}는 한 달에 ${PLANS[up].ask}번까지 물어볼 수 있어요.` : ""}</T>
+            <T v="bodyBold" style={{ fontSize: 16 }}>{t("이번 달 물어보기를 다 썼어요")}</T>
+            <T v="small" c={color.text2}>{t("{date}에 {n}번이 다시 채워져요.", { date: monthDay(left?.resets_at), n: left?.limit })}{up ? " " + t("{plan}는 한 달에 {n}번까지 물어볼 수 있어요.", { plan: planName(up), n: PLANS[up].ask }) : ""}</T>
             <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/paywall", params: { plan: up ?? "pro" } })}
               style={({ pressed }) => ({ alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: color.blue, opacity: pressed ? 0.85 : 1 })}>
-              <T v="smallBold" c={color.white}>요금제 보기</T>
+              <T v="smallBold" c={color.white}>{t("요금제 보기")}</T>
             </Pressable>
           </View>
         ) : null}
@@ -171,13 +172,13 @@ export default function Ask() {
           </ScrollView>
         ) : null}
         <View accessibilityState={{ disabled: out }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-end", opacity: out ? 0.45 : 1 }}>
-          <TextInput accessibilityLabel={out ? "질문 입력 (사용 불가)" : "질문 입력"} value={q} onChangeText={setQ} editable={!out}
-            placeholder={out ? `${monthDay(left?.resets_at)}에 다시 물어볼 수 있어요` : "궁금한 걸 물어보세요"} placeholderTextColor={color.text4} multiline
+          <TextInput accessibilityLabel={out ? t("질문 입력 (사용 불가)") : t("질문 입력")} value={q} onChangeText={setQ} editable={!out}
+            placeholder={out ? t("{date}에 다시 물어볼 수 있어요", { date: monthDay(left?.resets_at) }) : t("궁금한 걸 물어보세요")} placeholderTextColor={color.text4} multiline
             onContentSizeChange={(e) => setInputH(Math.min(120, Math.max(48, Math.ceil(e.nativeEvent.contentSize.height) + 4)))}
             style={{ flex: 1, height: q ? inputH : 48, minHeight: 48, maxHeight: 120, borderWidth: 2, borderColor: color.line, borderRadius: radius.input, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, fontFamily: font.body, fontSize: Platform.OS === "web" ? 16 : 15, lineHeight: 22, color: color.ink, backgroundColor: color.white }} />
-          <MicButton on={listening} onPress={() => (voice.supported ? voice.toggle(q) : setShown(!shown))} label="말로 물어보기" disabled={out} />
+          <MicButton on={listening} onPress={() => (voice.supported ? voice.toggle(q) : setShown(!shown))} label={t("말로 물어보기")} disabled={out} />
           {!out ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="보내기" disabled={!q.trim() || busy} onPress={() => send(q)}
+            <Pressable accessibilityRole="button" accessibilityLabel={t("보내기")} disabled={!q.trim() || busy} onPress={() => send(q)}
               style={{ width: 48, height: 48, borderRadius: radius.input, backgroundColor: q.trim() && !busy ? color.blue : color.blueLine, alignItems: "center", justifyContent: "center" }}>
               <View style={{ transform: [{ rotate: "-90deg" }] }}><Icon name="send" size={20} stroke={color.white} /></View>
             </Pressable>

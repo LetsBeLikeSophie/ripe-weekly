@@ -6,9 +6,16 @@ import { Sheet } from "../components/Sheet";
 import { ButtonPair, ChoiceCard, T } from "../components/ui";
 import { color, radius } from "../theme/tokens";
 import { getProfile, listTopics, Topic } from "../lib/api";
-import { nextPlan, PaidPlan, PLANS, weekLimit, won } from "../lib/plans";
+import { nextPlan, PaidPlan, PLANS, planName, weekLimit, won } from "../lib/plans";
+import { t } from "../lib/i18n";
 
-const NAME: Record<string, string> = { trial: "무료 체험은", basic: "베이직은", plus: "플러스는", pro: "프로는" };
+// 제목: 요금제마다 통째로 (다른 언어에서 자연스럽게)
+function limitTitle(plan: string, n: number) {
+  if (plan === "basic") return t("베이직은 한 주에 {n}번까지예요", { n });
+  if (plan === "plus") return t("플러스는 한 주에 {n}번까지예요", { n });
+  if (plan === "pro") return t("프로는 한 주에 {n}번까지예요", { n });
+  return t("무료 체험은 한 주에 {n}번까지예요", { n });
+}
 
 export default function Limit() {
   const { request, answer } = useLocalSearchParams<{ request?: string; answer?: string }>();
@@ -16,16 +23,16 @@ export default function Limit() {
   const [pick, setPick] = useState<"up" | "swap">("up");
   const [first, setFirst] = useState<Topic | null>(null);
   useEffect(() => { getProfile().then((p) => { setPlan(p?.plan ?? "trial"); if (p?.plan === "pro") setPick("swap"); }).catch(() => {}); }, []);
-  useEffect(() => { listTopics().then((t) => setFirst(t.find((x) => x.enabled) ?? t[0] ?? null)); }, []);
+  useEffect(() => { listTopics().then((list) => setFirst(list.find((x) => x.enabled) ?? list[0] ?? null)); }, []);
   const up: PaidPlan | null = plan ? nextPlan(plan) : null;
   const paid = plan === "basic" || plan === "plus";
   const opts = [
-    ...(up ? [{ id: "up" as const, title: `${PLANS[up].name}로 바꾸기`, side: `월 ${won(PLANS[up].month)}`, desc: `한 주에 리포트 ${PLANS[up].week}번 받아요.${paid ? " 차액만 결제돼요." : ""}` }] : []),
-    { id: "swap" as const, title: "기존 리포트 바꾸기", side: "무료", desc: `${first?.title ?? "지금 리포트"} 대신 새 리포트를 받아요. 지난 리포트는 남아요.` },
+    ...(up ? [{ id: "up" as const, title: t("{plan}로 바꾸기", { plan: planName(up) }), side: t("월 {price}", { price: won(PLANS[up].month) }), desc: t("한 주에 리포트 {n}번 받아요.", { n: PLANS[up].week }) + (paid ? t(" 차액만 결제돼요.") : "") }] : []),
+    { id: "swap" as const, title: t("기존 리포트 바꾸기"), side: t("무료"), desc: t("{title} 대신 새 리포트를 받아요. 지난 리포트는 남아요.", { title: first?.title ?? t("지금 리포트") }) },
   ];
   return (
-    <Sheet title={plan ? `${NAME[plan] ?? "무료 체험은"} 한 주에 ${weekLimit(plan)}번까지예요` : " "} footer={
-      <ButtonPair label="확인" onCancel={() => router.back()} onPress={() => {
+    <Sheet title={plan ? limitTitle(plan, weekLimit(plan)) : " "} footer={
+      <ButtonPair label={t("확인")} onCancel={() => router.back()} onPress={() => {
         if (pick === "up" && up) router.replace({ pathname: "/paywall", params: { plan: up } });
         // 설정에서 "끄거나 삭제" 말풍선을 띄우고, 끄면 만들던 리포트를 이어서 만든다
         else if (first) router.replace({ pathname: "/topic/[id]/settings", params: { id: first.id, swap: "1", request: request ?? "", answer: answer ?? "" } });

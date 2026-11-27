@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, View } from "react-native";
 import { router } from "expo-router";
 import { T } from "../components/ui";
 import { color } from "../theme/tokens";
+import { t } from "../lib/i18n";
 import { completeWebLogin } from "../lib/auth";
 
 export default function AuthReturn() {
@@ -15,7 +16,7 @@ export default function AuthReturn() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg, alignItems: "center", justifyContent: "center", gap: 12 }}>
       <ActivityIndicator color={color.blue} />
-      <T c={color.text3}>로그인하고 있어요…</T>
+      <T c={color.text3}>{t("로그인하고 있어요…")}</T>
     </View>
   );
 }

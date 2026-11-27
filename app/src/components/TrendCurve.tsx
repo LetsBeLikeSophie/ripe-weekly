@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 import { color, font, stageColor } from "../theme/tokens";
 import { STAGE_LABEL } from "./ui";
+import { t } from "../lib/i18n";
 
 const W = 314, H = 170;
 const P0 = [6, 150], C1 = [70, 150], C2 = [110, 26], P1 = [157, 26], C3 = [204, 26], C4 = [244, 150], P2 = [308, 150];
@@ -55,7 +56,7 @@ function spread(pos: number[]) {
 export function TrendCurve({ items }: { items: { name: string; stage: string; pos: number }[] }) {
   const list = items.slice(0, MAX);
   const at = spread(list.map((i) => i.pos));
-  const label = "트렌드 곡선: " + list.map((i) => `${i.name} ${i.pos < 0.45 ? "올라가는 중" : i.pos <= 0.55 ? "꼭대기" : "내려가는 중"}`).join(", ");
+  const label = t("트렌드 곡선: ") + list.map((i) => `${i.name} ${i.pos < 0.45 ? t("올라가는 중") : i.pos <= 0.55 ? t("꼭대기") : t("내려가는 중")}`).join(", ");
   return (
     <View style={{ gap: 10 }}>
       <Svg width="100%" height={H + 8} viewBox={`0 -8 ${W} ${H + 8}`} accessibilityLabel={label} accessibilityRole="image">
@@ -69,9 +70,9 @@ export function TrendCurve({ items }: { items: { name: string; stage: string; po
             <SvgText key={`n${i}`} x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight="700" fill={color.white} fontFamily={font.bodyBold}>{i + 1}</SvgText>,
           ];
         })}
-        <SvgText x={6} y={H - 2} fontSize={11} fill={color.text4} fontFamily={font.body}>막 뜨기 시작</SvgText>
-        <SvgText x={157} y={H - 2} textAnchor="middle" fontSize={11} fill={color.text4} fontFamily={font.body}>정점</SvgText>
-        <SvgText x={308} y={H - 2} textAnchor="end" fontSize={11} fill={color.text4} fontFamily={font.body}>식는 중</SvgText>
+        <SvgText x={6} y={H - 2} fontSize={11} fill={color.text4} fontFamily={font.body}>{t("막 뜨기 시작")}</SvgText>
+        <SvgText x={157} y={H - 2} textAnchor="middle" fontSize={11} fill={color.text4} fontFamily={font.body}>{t("정점")}</SvgText>
+        <SvgText x={308} y={H - 2} textAnchor="end" fontSize={11} fill={color.text4} fontFamily={font.body}>{t("식는 중")}</SvgText>
       </Svg>
       <View style={{ gap: 8 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {list.map((it, i) => {
@@ -82,7 +83,7 @@ export function TrendCurve({ items }: { items: { name: string; stage: string; po
                 <Text style={{ fontFamily: font.bodyBold, fontSize: 11, color: color.white }}>{i + 1}</Text>
               </View>
               <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.bodyBold, fontSize: 14, color: color.ink }}>{it.name}</Text>
-              <Text style={{ fontFamily: font.bodyBold, fontSize: 12, color: ink }}>{STAGE_LABEL[it.stage] ?? ""}</Text>
+              <Text style={{ fontFamily: font.bodyBold, fontSize: 12, color: ink }}>{t(STAGE_LABEL[it.stage] ?? "")}</Text>
             </View>
           );
         })}

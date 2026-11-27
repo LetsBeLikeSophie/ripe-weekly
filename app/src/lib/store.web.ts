@@ -2,6 +2,7 @@
 // 앱(안드로이드)은 store.ts 의 구글 플레이 결제를 쓴다. 앱 안에서는 웹 결제를 보여 주지 않는다 (스토어 정책)
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { callToss, loggedInUser } from "./webpay";
+import { t } from "./i18n";
 
 export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year", pro_month: "ripe_pro_month", pro_year: "ripe_pro_year" } as const;
 export function manageSubscriptionUrl() { return "/subscription"; }
@@ -10,7 +11,7 @@ export function manageSubscriptionUrl() { return "/subscription"; }
 export async function purchase(plan: "basic" | "plus" | "pro", period: "month" | "year"): Promise<boolean> {
   const u = await loggedInUser();
   const clientKey = process.env.EXPO_PUBLIC_TOSS_CLIENT_KEY;
-  if (!clientKey) throw new Error("아직 웹 결제가 준비되지 않았어요");
+  if (!clientKey) throw new Error(t("아직 웹 결제가 준비되지 않았어요"));
   const toss = await loadTossPayments(clientKey);
   await toss.payment({ customerKey: u.id }).requestBillingAuth({
     method: "CARD",
@@ -25,6 +26,9 @@ export async function purchase(plan: "basic" | "plus" | "pro", period: "month" |
 export async function restore(): Promise<boolean> {
   await loggedInUser();
   const r = await callToss({ status: true });
-  if (!r?.plan) throw new Error("복원할 구독이 없어요");
+  if (!r?.plan) throw new Error(t("복원할 구독이 없어요"));
   return true;
 }
+
+// 웹은 원화 그대로
+export async function storePrices(): Promise<Record<string, string> | null> { return null; }

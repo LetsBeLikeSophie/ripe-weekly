@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { color, font, radius, size, space, stageColor, type, iconTint } from "../theme/tokens";
 import { Icon, IconName, KakaoLogo, TOPIC_ICONS } from "./Icon";
+import { t } from "../lib/i18n";
 
 // ---------- 화면 틀 ----------
 export function Screen({ children, scroll = false, bg = color.bg, padded = true, top, footer, style }: {
@@ -32,7 +33,7 @@ export function TopBar({ title, left = "back", onLeft, right, label }: {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: size.touch, marginHorizontal: -6, marginTop: 8 }}>
       {left === "none" ? <View style={{ width: size.touch }} /> : (
-        <IconButton name={left} label={label ?? (left === "back" ? "뒤로" : "닫기")} onPress={onLeft ?? (() => router.back())} />
+        <IconButton name={left} label={label ?? (left === "back" ? t("뒤로") : t("닫기"))} onPress={onLeft ?? (() => router.back())} />
       )}
       {title ? <Text style={[type.bodyBold, { color: color.ink }]} numberOfLines={1}>{title}</Text> : <View />}
       <View style={{ minWidth: size.touch, alignItems: "flex-end", flexDirection: "row", justifyContent: "flex-end", gap: 6 }}>{right}</View>
@@ -112,12 +113,12 @@ export function Button({ label, onPress, kind = "primary", disabled, loading, ic
 }
 
 // 취소 + 주 버튼 (모달·확인 화면 공통)
-export function ButtonPair({ cancel = "취소", onCancel, label, onPress, danger, disabled }: {
+export function ButtonPair({ cancel, onCancel, label, onPress, danger, disabled }: {
   cancel?: string; onCancel?: () => void; label: string; onPress?: () => void; danger?: boolean; disabled?: boolean;
 }) {
   return (
     <View style={{ flexDirection: "row", gap: 8 }}>
-      <Button kind="secondary" label={cancel} onPress={onCancel ?? (() => router.back())} />
+      <Button kind="secondary" label={cancel ?? t("취소")} onPress={onCancel ?? (() => router.back())} />
       <Button kind={danger ? "danger" : "primary"} label={label} onPress={onPress} disabled={disabled} />
     </View>
   );
@@ -161,7 +162,7 @@ export function MicButton({ on, onPress, label, size: s = 48, round = radius.inp
   on: boolean; onPress: () => void; label: string; size?: number; round?: number; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={on ? "말하기 멈추기" : label} accessibilityState={disabled === undefined ? { selected: on } : { selected: on, disabled }}
+    <Pressable accessibilityRole="button" accessibilityLabel={on ? t("말하기 멈추기") : label} accessibilityState={disabled === undefined ? { selected: on } : { selected: on, disabled }}
       disabled={disabled} onPress={onPress}
       style={[{ width: s, height: s, borderRadius: round, alignItems: "center", justifyContent: "center", backgroundColor: on ? color.blue : color.blueSoft }, style]}>
       <Icon name="mic" size={22} stroke={on ? color.white : color.blue} />
@@ -368,7 +369,7 @@ export function WeekBars({ values, stage = "rising", height = 44 }: { values: nu
   const max = Math.max(1, ...values);
   const last = (stageColor[stage] ?? stageColor.rising)[2];
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 5, height }} accessibilityLabel={`지난 ${values.length}주 언급 흐름: ${values.join(", ")}`}>
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 5, height }} accessibilityLabel={t("지난 {n}주 언급 흐름: {list}", { n: values.length, list: values.join(", ") })}>
       {values.map((v, i) => (
         <View key={i} style={{ width: 14, height: Math.max(3, Math.round((height * v) / max)), borderTopLeftRadius: 4, borderTopRightRadius: 4, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: i === values.length - 1 ? last : color.barIdle }} />
       ))}
@@ -377,7 +378,10 @@ export function WeekBars({ values, stage = "rising", height = 44 }: { values: nu
 }
 
 // 단계 태그 (새로 등장 · 뜨는 중 · 정점 · 식는 중)
-export const STAGE_LABEL: Record<string, string> = { new: "새로 등장", rising: "뜨는 중", peak: "정점", cooling: "식는 중" };
+// 읽을 때마다 지금 화면 언어로 (getter)
+export const STAGE_LABEL: Record<string, string> = {
+  get new() { return t("새로 등장"); }, get rising() { return t("뜨는 중"); }, get peak() { return t("정점"); }, get cooling() { return t("식는 중"); },
+};
 export function StageTag({ stage }: { stage: string }) {
   const [bg, fg] = stageColor[stage] ?? stageColor.rising;
   return (
@@ -402,8 +406,8 @@ export function BottomNav({ active }: { active: "reports" | "create" }) {
   };
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: "row", gap: 6, marginHorizontal: 16, marginBottom: Math.max(inset.bottom, 12) + 8, padding: 5, borderWidth: 2, borderColor: color.blue, borderRadius: radius.pill, backgroundColor: color.white }}>
-      {tab("reports", "리포트", "list", "/")}
-      {tab("create", "만들기", "plus", "/create")}
+      {tab("reports", t("리포트"), "list", "/")}
+      {tab("create", t("만들기"), "plus", "/create")}
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Screen, T, Title } from "../components/ui";
 import { color } from "../theme/tokens";
 import { confirmCard } from "../lib/webpay";
+import { t } from "../lib/i18n";
 
 export default function PayConfirm() {
   const { authKey, customerKey, plan = "basic", period = "month" } = useLocalSearchParams<{ authKey?: string; customerKey?: string; plan?: string; period?: string }>();
@@ -13,15 +14,15 @@ export default function PayConfirm() {
   useEffect(() => {
     if (once.current) return;
     once.current = true;
-    if (!authKey || !customerKey) { setErr("카드 정보를 받지 못했어요"); return; }
+    if (!authKey || !customerKey) { setErr(t("카드 정보를 받지 못했어요")); return; }
     confirmCard(authKey, customerKey, plan, period)
       .then(() => router.replace({ pathname: "/pay-success", params: { plan, period } }))
-      .catch((e) => setErr(e?.message ?? "결제하지 못했어요"));
+      .catch((e) => setErr(e?.message ?? t("결제하지 못했어요")));
   }, [authKey, customerKey, plan, period]);
   return (
-    <Screen footer={err ? <View style={{ flexDirection: "row" }}><Button label="요금제로 돌아가기" onPress={() => router.replace({ pathname: "/paywall", params: { plan } })} /></View> : undefined}>
+    <Screen footer={err ? <View style={{ flexDirection: "row" }}><Button label={t("요금제로 돌아가기")} onPress={() => router.replace({ pathname: "/paywall", params: { plan } })} /></View> : undefined}>
       <View style={{ gap: 16, paddingTop: 40 }}>
-        {err ? <Title>{"결제하지\n못했어요"}</Title> : <><ActivityIndicator color={color.blue} size="large" style={{ alignSelf: "flex-start" }} /><Title>{"결제하는\n중이에요"}</Title></>}
+        {err ? <Title>{t("결제하지\n못했어요")}</Title> : <><ActivityIndicator color={color.blue} size="large" style={{ alignSelf: "flex-start" }} /><Title>{t("결제하는\n중이에요")}</Title></>}
         {err ? <T v="small" c={color.red}>{err}</T> : null}
       </View>
     </Screen>
