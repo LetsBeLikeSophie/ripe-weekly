@@ -240,9 +240,14 @@ async function runTopic(topicId: string, reportId: string) {
   }
 }
 
+// 알림 제목 "· 새 리포트" (프로필 언어)
+const NEW_REPORT: Record<string, string> = {
+  ko: "새 리포트", en: "New report", ja: "新しいレポート", zh: "新报告", es: "Nuevo informe", fr: "Nouveau rapport",
+  de: "Neuer Bericht", pt: "Novo relatório", it: "Nuovo report", vi: "Báo cáo mới", th: "รายงานใหม่", id: "Laporan baru",
+};
 // 새 리포트 앱 알림 (Expo 푸시). 알림 채널에 "app"을 켠 사람만
 async function notifyApp(userId: string, topicTitle: string, headline: string, reportId: string) {
-  const [p] = await sql`select channels from ripe.profiles where user_id = ${userId}`;
+  const [p] = await sql`select channels, language from ripe.profiles where user_id = ${userId}`;
   if (!(p?.channels ?? []).includes("app")) return;
   const tokens = await sql`select token from ripe.push_tokens where user_id = ${userId}`;
   if (!tokens.length) return;
@@ -250,7 +255,7 @@ async function notifyApp(userId: string, topicTitle: string, headline: string, r
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(tokens.map((t: any) => ({
-      to: t.token, title: `${topicTitle} · 새 리포트`, body: String(headline ?? "").slice(0, 120),
+      to: t.token, title: `${topicTitle} · ${NEW_REPORT[String(p?.language ?? "ko").slice(0, 2)] ?? NEW_REPORT.en}`, body: String(headline ?? "").slice(0, 120),
       channelId: "reports", data: { url: `/report/${reportId}` },
     }))),
   });
