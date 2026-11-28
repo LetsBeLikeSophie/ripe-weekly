@@ -8,6 +8,7 @@ import {
   Purchase, purchaseErrorListener, purchaseUpdatedListener, requestPurchase,
 } from "expo-iap";
 import { supabase } from "./supabase";
+import { t } from "./i18n";
 
 export const PRODUCT_IDS = { basic_month: "ripe_basic_month", basic_year: "ripe_basic_year", plus_month: "ripe_plus_month", plus_year: "ripe_plus_year", pro_month: "ripe_pro_month", pro_year: "ripe_pro_year" } as const;
 const ALL = Object.values(PRODUCT_IDS) as string[];
@@ -30,10 +31,10 @@ export async function storePrices(): Promise<Record<string, string> | null> {
 }
 // 게스트로 사면 폰을 바꾸거나 앱을 지우면 구독을 잃는다: 계정 로그인 뒤에만 결제
 async function ready() {
-  if (Platform.OS !== "android") throw new Error("결제는 안드로이드 앱에서 할 수 있어요");
+  if (Platform.OS !== "android") throw new Error(t("결제는 안드로이드 앱에서 할 수 있어요"));
   const { data } = await supabase.auth.getUser();
   const uid = data.user?.id;
-  if (!uid || data.user?.is_anonymous) { router.push("/login"); throw new Error("구독하려면 먼저 로그인해 주세요"); }
+  if (!uid || data.user?.is_anonymous) { router.push("/login"); throw new Error(t("구독하려면 먼저 로그인해 주세요")); }
   if (!connected) { await initConnection(); connected = true; }
   return uid;
 }
@@ -43,7 +44,7 @@ async function verify(p: Purchase): Promise<string | null> {
   const token = p.purchaseToken;
   if (!token || !ALL.includes(p.productId)) return null;
   const { data, error } = await supabase.functions.invoke("ripe-play", { body: { purchase_token: token, product_id: p.productId } });
-  if (error) throw new Error("결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요");
+  if (error) throw new Error(t("결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요"));
   await finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
   return data?.plan ?? null;
 }
@@ -53,7 +54,7 @@ export async function purchase(plan: "basic" | "plus" | "pro", period: "month" |
   const id = PRODUCT_IDS[`${plan}_${period}`];
   const [product] = ((await fetchProducts({ skus: [id], type: "subs" })) ?? []) as any[];
   const offer = product?.subscriptionOffers?.find((o: any) => o.offerTokenAndroid);
-  if (!offer) throw new Error("상품 정보를 불러오지 못했어요");
+  if (!offer) throw new Error(t("상품 정보를 불러오지 못했어요"));
   // 이미 구독 중이면 새로 하나 더 사지 않고 바꾼다: 올리면 차액만(남은 기간 계산), 내리면 다음 결제일부터
   const RANK: Record<string, number> = { basic: 1, plus: 2, pro: 3 };
   const old = (await getAvailablePurchases().catch(() => [] as Purchase[])).find((p) => ALL.includes(p.productId) && p.productId !== id);
@@ -72,7 +73,7 @@ export async function purchase(plan: "basic" | "plus" | "pro", period: "month" |
       catch (e) { done(() => reject(e)); }
     });
     const errSub = purchaseErrorListener((e) => {
-      done(() => (e.code === ErrorCode.UserCancelled ? resolve(false) : reject(new Error(e.message || "결제하지 못했어요"))));
+      done(() => (e.code === ErrorCode.UserCancelled ? resolve(false) : reject(new Error(e.message || t("결제하지 못했어요")))));
     });
     requestPurchase({
       type: "subs",
@@ -86,9 +87,9 @@ export async function purchase(plan: "basic" | "plus" | "pro", period: "month" |
 export async function restore(): Promise<boolean> {
   await ready();
   const list = (await getAvailablePurchases()).filter((p) => ALL.includes(p.productId));
-  if (!list.length) throw new Error("복원할 구독이 없어요");
+  if (!list.length) throw new Error(t("복원할 구독이 없어요"));
   let plan: string | null = null;
   for (const p of list) plan = (await verify(p)) ?? plan;
-  if (!plan) throw new Error("복원할 구독이 없어요");
+  if (!plan) throw new Error(t("복원할 구독이 없어요"));
   return true;
 }

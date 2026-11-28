@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { color, radius, space } from "../theme/tokens";
 import { IconButton, Title } from "./ui";
+import { t } from "../lib/i18n";
 
 const LOOK = {
   standard: { round: radius.sheet, top: 12, grab: 40, grabColor: color.grabber, dim: color.dim },
@@ -40,7 +41,7 @@ export function Sheet({ title, children, footer, onClose, closeX = true, variant
   const l = LOOK[variant];
   return (
     <View style={{ flex: 1, justifyContent: "flex-end" }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={close} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: l.dim }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t("닫기")} onPress={close} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: l.dim }} />
       <Animated.View accessibilityViewIsModal {...(tall ? {} : pan.panHandlers)} style={{ maxHeight: tall ? "92%" : undefined, transform: [{ translateY: y }], backgroundColor: color.bg, borderTopLeftRadius: l.round, borderTopRightRadius: l.round,
         paddingHorizontal: space.screenX, paddingTop: l.top, paddingBottom: Math.max(inset.bottom, 16) + bottomPad, gap }}>
         {/* 손잡이 줄: 위아래로 넓게 잡혀서 끌기 쉽다 */}
@@ -50,7 +51,7 @@ export function Sheet({ title, children, footer, onClose, closeX = true, variant
         {title ? (
           <View {...(tall ? pan.panHandlers : {})} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <Title size="h3" color={color.ink} style={{ flex: 1 }}>{title}</Title>
-            {closeX ? <View style={{ marginTop: -8, marginRight: -10 }}><IconButton name="close" label="닫기" onPress={close} iconColor={color.text3} /></View> : null}
+            {closeX ? <View style={{ marginTop: -8, marginRight: -10 }}><IconButton name="close" label={t("닫기")} onPress={close} iconColor={color.text3} /></View> : null}
           </View>
         ) : null}
         {children}

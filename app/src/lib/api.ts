@@ -1,4 +1,5 @@
 // 서버와 주고받는 것 전부. 화면은 여기 함수만 부른다.
+import { setLang, t } from "./i18n";
 import { Platform } from "react-native";
 import { db, supabase } from "./supabase";
 
@@ -18,7 +19,7 @@ export type Topic = {
   id: string; title: string; user_request: string; prompt: string; cron: string; timezone: string; enabled: boolean;
   next_run_at: string | null; last_run_at: string | null; icon: string | null; icon_color: string | null; summary_tags: string[]; depth: string; regions: string[];
 };
-export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "expired"; trial_ends_at: string | null; channels: string[] };
+export type Profile = { user_id: string; country: string | null; language: string; timezone: string; plan: "trial" | "basic" | "plus" | "pro" | "expired"; trial_ends_at: string | null; channels: string[] };
 
 // ---------- 로그인 ----------
 // 첫 리포트는 로그인 없이 받는다: 익명 계정으로 시작했다가 카카오·구글로 로그인하면 같은 계정에 붙인다.
@@ -81,17 +82,23 @@ export async function createTopic(request: string, clarification_answer?: string
   await ensureSession();
   const { data, error } = await supabase.functions.invoke("ripe-create", { body: { request, clarification_answer } });
   if (error) return { error: await readError(error) };
-  return data as CreateResult;
+  return withT(data) as CreateResult;
 }
 
 export async function runTopic(topic_id: string): Promise<{ report_id?: string; error?: string; code?: string }> {
   const { data, error } = await supabase.functions.invoke("ripe-run", { body: { topic_id } });
   if (error) return { error: await readError(error) };
-  return data;
+  return withT(data);
+}
+
+// 서버가 200으로 보낸 { error: "한국어" } 도 화면 언어로
+function withT<D>(data: D): D {
+  const e = (data as any)?.error;
+  return typeof e === "string" ? { ...(data as any), error: t(e) } : data;
 }
 
 async function readError(error: any) {
-  try { const body = await error.context?.json?.(); return body?.error ?? String(error.message); } catch { return String(error?.message ?? error); }
+  try { const body = await error.context?.json?.(); return t(body?.error ?? String(error.message)); } catch { return t(String(error?.message ?? error)); }
 }
 
 export async function listTopics(): Promise<Topic[]> {
@@ -153,12 +160,14 @@ export async function getProfile(): Promise<Profile | null> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
   const { data } = await db().from("profiles").select("*").eq("user_id", u.user.id).maybeSingle();
+  if (data?.language) setLang(data.language); // 화면 언어 = 프로필 언어
   return data as Profile | null;
 }
 export async function updateProfile(patch: Partial<Pick<Profile, "language" | "timezone" | "country" | "channels">>) {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return;
   await db().from("profiles").update(patch).eq("user_id", u.user.id);
+  if (patch.language) setLang(patch.language);
 }
 
 // ---------- 지시문 고치기 (서버만 지시문을 바꾼다) ----------
@@ -171,7 +180,7 @@ export type FixPreview = { changes: { kind: "remove" | "add" | "keep"; text: str
 export async function previewFix(topic_id: string, instruction: string): Promise<FixPreview & { error?: string }> {
   const { data, error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, instruction } });
   if (error) return { error: await readError(error), changes: [], summary: "", preview_id: "" };
-  return data;
+  return withT(data);
 }
 export async function applyFix(topic_id: string, preview_id: string) {
   const { error } = await supabase.functions.invoke("ripe-fix", { body: { topic_id, apply: preview_id } });
@@ -200,7 +209,7 @@ export async function listAsk(report_id: string): Promise<AskMessage[]> {
 export async function ask(report_id: string, question: string): Promise<{ answer?: string; sources?: AskSource[]; remaining?: number; suggestions?: string[]; error?: string; code?: string }> {
   const { data, error } = await supabase.functions.invoke("ripe-ask", { body: { report_id, question } });
   if (error) { const msg = await readError(error); return { error: msg, code: (error as any)?.context?.status === 429 ? "limit" : undefined }; }
-  return data;
+  return withT(data);
 }
 export async function askRemaining(): Promise<{ remaining: number; limit: number; resets_at: string }> {
   const { data } = await supabase.functions.invoke("ripe-ask", { body: { remaining: true } });
@@ -220,7 +229,7 @@ export async function deleteMemory(id?: string) {
 
 // ---------- 내 데이터 · 탈퇴 ----------
 export async function myDataCounts() {
-  const c = async (t: string) => (await db().from(t).select("id", { count: "exact", head: true })).count ?? 0;
+  const c = async (table: string) => (await db().from(table).select("id", { count: "exact", head: true })).count ?? 0;
   const [topics, reports, asks, memories] = await Promise.all([c("topics"), c("reports"), c("ask_messages"), c("memories")]);
   return { topics, reports, asks, memories };
 }

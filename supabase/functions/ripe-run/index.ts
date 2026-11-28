@@ -240,9 +240,14 @@ async function runTopic(topicId: string, reportId: string) {
   }
 }
 
+// 알림 제목 "· 새 리포트" (프로필 언어)
+const NEW_REPORT: Record<string, string> = {
+  ko: "새 리포트", en: "New report", ja: "新しいレポート", zh: "新报告", es: "Nuevo informe", fr: "Nouveau rapport",
+  de: "Neuer Bericht", pt: "Novo relatório", it: "Nuovo report", vi: "Báo cáo mới", th: "รายงานใหม่", id: "Laporan baru",
+};
 // 새 리포트 앱 알림 (Expo 푸시). 알림 채널에 "app"을 켠 사람만
 async function notifyApp(userId: string, topicTitle: string, headline: string, reportId: string) {
-  const [p] = await sql`select channels from ripe.profiles where user_id = ${userId}`;
+  const [p] = await sql`select channels, language from ripe.profiles where user_id = ${userId}`;
   if (!(p?.channels ?? []).includes("app")) return;
   const tokens = await sql`select token from ripe.push_tokens where user_id = ${userId}`;
   if (!tokens.length) return;
@@ -250,7 +255,7 @@ async function notifyApp(userId: string, topicTitle: string, headline: string, r
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(tokens.map((t: any) => ({
-      to: t.token, title: `${topicTitle} · 새 리포트`, body: String(headline ?? "").slice(0, 120),
+      to: t.token, title: `${topicTitle} · ${NEW_REPORT[String(p?.language ?? "ko").slice(0, 2)] ?? NEW_REPORT.en}`, body: String(headline ?? "").slice(0, 120),
       channelId: "reports", data: { url: `/report/${reportId}` },
     }))),
   });
@@ -272,7 +277,8 @@ Deno.serve(async (req) => {
       const due = await sql`
         select t.* from ripe.topics t
         join ripe.profiles p on p.user_id = t.user_id
-        where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus')
+        where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus','pro')
+          and (p.plan <> 'trial' or not ripe.free_cap_reached())
           and not exists (select 1 from ripe.reports r where r.topic_id = t.id and r.status = 'running' and r.started_at > now() - interval '30 minutes')
         order by t.next_run_at limit 5`;
       const started: string[] = [];
@@ -290,6 +296,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(topicId)) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [prof] = await sql`select plan from ripe.profiles where user_id = ${userId}`;
     if (prof?.plan === "expired") return json({ error: "체험이 끝났어요", code: "trial_expired" }, 402);
+    if (prof?.plan === "trial" && (await sql`select ripe.free_cap_reached() r`)[0].r) return json({ error: "이번 달 무료 체험 자리가 다 찼어요. 다음 달 1일에 다시 열려요", code: "free_cap" }, 402);
     const [topic] = await sql`select * from ripe.topics where id = ${topicId} and user_id = ${userId}`;
     if (!topic) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [running] = await sql`select id from ripe.reports where topic_id = ${topicId} and status = 'running' and started_at > now() - interval '30 minutes'`;

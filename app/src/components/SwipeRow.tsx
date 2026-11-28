@@ -2,6 +2,7 @@
 import { ReactNode, useRef } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
 import { color, font } from "../theme/tokens";
+import { t } from "../lib/i18n";
 
 const W = 84;
 
@@ -21,11 +22,11 @@ export function SwipeRow({ children, onDelete, label }: { children: ReactNode; o
 
   return (
     <View style={{ overflow: "hidden" }}
-      accessibilityActions={[{ name: "delete", label: `${label} 삭제` }]}
+      accessibilityActions={[{ name: "delete", label: t("{label} 삭제", { label }) }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === "delete" && onDelete()}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} 삭제`} onPress={() => { snap(0); onDelete(); }}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("{label} 삭제", { label })} onPress={() => { snap(0); onDelete(); }}
         style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: W, backgroundColor: color.red, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontFamily: font.bodyBold, fontSize: 14, color: color.white }}>삭제</Text>
+        <Text style={{ fontFamily: font.bodyBold, fontSize: 14, color: color.white }}>{t("삭제")}</Text>
       </Pressable>
       <Animated.View {...pan.panHandlers} style={{ transform: [{ translateX: x }], backgroundColor: color.white }}>{children}</Animated.View>
     </View>

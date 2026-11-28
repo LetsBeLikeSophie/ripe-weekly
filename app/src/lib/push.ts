@@ -4,10 +4,11 @@ import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { getProfile, updateProfile } from "./api";
 import { db, supabase } from "./supabase";
+import { t } from "./i18n";
 
 export async function registerPush() {
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("reports", { name: "새 리포트", importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync("reports", { name: t("새 리포트"), importance: Notifications.AndroidImportance.DEFAULT });
   }
   const projectId = (Constants.expoConfig?.extra as any)?.eas?.projectId;
   const { data: token } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);

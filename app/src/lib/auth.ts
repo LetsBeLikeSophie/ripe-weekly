@@ -9,6 +9,7 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { supabase } from "./supabase";
 import { ensureProfile, mergeAnonymous, saveConsents, signInWith } from "./api";
+import { t } from "./i18n";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -41,7 +42,7 @@ export async function loginWith(provider: Provider, consents: { improve: boolean
     return "redirected";
   }
   const url = await signInWith(provider, redirectTo, plain);
-  if (!url) throw new Error("로그인 주소를 받지 못했어요");
+  if (!url) throw new Error(t("로그인 주소를 받지 못했어요"));
   const res = await WebBrowser.openAuthSessionAsync(url, redirectTo);
   if (res.type !== "success") return "cancelled";
   const err = errorCode(res.url);
@@ -50,7 +51,7 @@ export async function loginWith(provider: Provider, consents: { improve: boolean
     return loginWith(provider, consents, true);
   }
   const code = new URL(res.url).searchParams.get("code");
-  if (!code) throw new Error("로그인 응답이 올바르지 않아요");
+  if (!code) throw new Error(t("로그인 응답이 올바르지 않아요"));
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) throw error;
   await finishLogin({ provider, improve: consents.improve });

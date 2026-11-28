@@ -7,6 +7,7 @@ import { useFonts } from "expo-font";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FONTS } from "../theme/fonts";
 import { color } from "../theme/tokens";
+import { loadLang, useLang } from "../lib/i18n";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,13 +25,15 @@ const edgeBack = PanResponder.create({
 
 export default function RootLayout() {
   const [loaded] = useFonts(FONTS);
+  const lang = useLang(); // 화면 언어가 바뀌면 화면들을 다시 그린다
+  useEffect(() => { loadLang(); }, []);
   useEffect(() => { if (loaded) SplashScreen.hideAsync(); }, [loaded]);
   if (!loaded) return null;
   return (
     <SafeAreaProvider>
      <View style={{ flex: 1 }} {...(EDGE_BACK ? edgeBack.panHandlers : {})}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
+      <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
         {SHEETS.map((name) => (
           <Stack.Screen key={name} name={name} options={{ presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } }} />
         ))}
