@@ -492,5 +492,8 @@
   "결제를 처리하지 못했어요. 잠시 뒤에 다시 해 주세요": "Không xử lý được thanh toán. Vui lòng thử lại sau giây lát",
   "응답에서 JSON을 찾지 못했어요": "Không đọc được phản hồi",
   "응답이 비어 있어요": "Phản hồi trống",
-  "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "Máy chủ chưa được cấu hình. Vui lòng thử lại sau"
+  "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "Máy chủ chưa được cấu hình. Vui lòng thử lại sau",
+  "결제는 안드로이드 앱에서 할 수 있어요": "Thanh toán có trong ứng dụng Android",
+  "결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요": "Không xác nhận được thanh toán. Lát nữa hãy nhấn Khôi phục giao dịch",
+  "상품 정보를 불러오지 못했어요": "Không tải được thông tin sản phẩm"
 }

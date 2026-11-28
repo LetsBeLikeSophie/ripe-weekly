@@ -35,4 +35,7 @@ export default {
   "응답에서 JSON을 찾지 못했어요": "Couldn't read the response",
   "응답이 비어 있어요": "The response was empty",
   "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "Server is not configured. Please try again later",
+  "결제는 안드로이드 앱에서 할 수 있어요": "Payments are available in the Android app",
+  "결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요": "Couldn't confirm the payment. Tap Restore purchases in a moment",
+  "상품 정보를 불러오지 못했어요": "Couldn't load product info",
 } as Record<string, string>;

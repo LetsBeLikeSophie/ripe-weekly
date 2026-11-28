@@ -492,5 +492,8 @@
   "결제를 처리하지 못했어요. 잠시 뒤에 다시 해 주세요": "Não foi possível processar o pagamento. Tente de novo em instantes",
   "응답에서 JSON을 찾지 못했어요": "Não foi possível ler a resposta",
   "응답이 비어 있어요": "A resposta veio vazia",
-  "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "O servidor não está configurado. Tente de novo mais tarde"
+  "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "O servidor não está configurado. Tente de novo mais tarde",
+  "결제는 안드로이드 앱에서 할 수 있어요": "Os pagamentos estão disponíveis no app Android",
+  "결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요": "Não foi possível confirmar o pagamento. Toque em Restaurar compras daqui a pouco",
+  "상품 정보를 불러오지 못했어요": "Não foi possível carregar as informações do produto"
 }
