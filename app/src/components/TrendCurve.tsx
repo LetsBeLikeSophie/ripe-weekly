@@ -54,7 +54,8 @@ function spread(pos: number[]) {
 }
 
 export function TrendCurve({ items }: { items: { name: string; stage: string; pos: number }[] }) {
-  const list = items.slice(0, MAX);
+  // 번호는 곡선 왼쪽(막 뜨기 시작)부터 차례로. 아래 목록도 같은 순서라 1→N 따라 읽으면 된다
+  const list = items.slice(0, MAX).map((it, k) => ({ it, k })).sort((a, b) => a.it.pos - b.it.pos || a.k - b.k).map((o) => o.it);
   const at = spread(list.map((i) => i.pos));
   const label = t("트렌드 곡선: ") + list.map((i) => `${i.name} ${i.pos < 0.45 ? t("올라가는 중") : i.pos <= 0.55 ? t("꼭대기") : t("내려가는 중")}`).join(", ");
   return (
