@@ -77,7 +77,7 @@ export default function ReportScreen() {
       setRetrying(true);
       const r = await runTopic(rep.topic_id);
       if (r.report_id) router.replace({ pathname: "/generating", params: { topicId: rep.topic_id } });
-      else setRetrying(false);
+      else { setRetrying(false); if (r.code === "week_full") router.push({ pathname: "/limit", params: { week: "1" } }); }
     };
     return (
       <View style={{ flex: 1, backgroundColor: color.bg }}>

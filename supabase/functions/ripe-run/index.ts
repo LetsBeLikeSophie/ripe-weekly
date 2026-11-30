@@ -261,12 +261,20 @@ async function notifyApp(userId: string, topicTitle: string, headline: string, r
   });
 }
 
-async function startReport(topic: any) {
-  const [rep] = await sql`
-    insert into ripe.reports (topic_id, user_id, status, started_at)
-    values (${topic.id}, ${topic.user_id}, 'running', now()) returning id`;
-  return rep.id as string;
+// 최근 7일 받은 리포트 수(실패 빼고)가 요금제 한도(ripe.week_limit)에 찼으면 만들지 않고 null
+//  - 같은 사람 것을 동시에 시작해도 넘지 않게 사람마다 잠근다
+async function startReport(topic: any): Promise<string | null> {
+  return await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext(${String(topic.user_id)}))`;
+    const [rep] = await tx`
+      insert into ripe.reports (topic_id, user_id, status, started_at)
+      select ${topic.id}, ${topic.user_id}, 'running', now()
+       where ripe.week_received(${topic.user_id}) < ripe.week_limit(coalesce((select plan from ripe.profiles where user_id = ${topic.user_id}), 'trial'))
+      returning id`;
+    return (rep?.id as string) ?? null;
+  });
 }
+const WEEK_FULL = { code: "week_full", error: "이번 주에 받을 리포트를 다 받았어요" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -284,6 +292,8 @@ Deno.serve(async (req) => {
       const started: string[] = [];
       for (const t of due) {
         const reportId = await startReport(t);
+        // 최근 7일 한도를 다 썼으면 이번 회차는 건너뛰고 다음 예약으로
+        if (!reportId) { await sql`update ripe.topics set next_run_at = ${nextRun(t.cron, t.timezone)} where id = ${t.id}`; continue; }
         started.push(reportId);
         EdgeRuntime.waitUntil(runTopic(t.id, reportId));
       }
@@ -303,6 +313,7 @@ Deno.serve(async (req) => {
     if (running) return json({ report_id: running.id, status: "running" }, 202);
 
     const reportId = await startReport(topic);
+    if (!reportId) return json(WEEK_FULL);
     EdgeRuntime.waitUntil(runTopic(topicId, reportId));
     return json({ report_id: reportId, status: "running" }, 202);
   } catch (e) {

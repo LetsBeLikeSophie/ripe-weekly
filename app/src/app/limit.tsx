@@ -1,4 +1,5 @@
 // S_Limit: 한 주에 받는 리포트 수가 다 찼을 때 → 다음 요금제로 바꾸기 / 기존 리포트 바꾸기
+//  week=1: 최근 7일에 이미 다 받음 → 바꿔도 지금 받을 수 없으니 요금제 올리기만
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -18,7 +19,7 @@ function limitTitle(plan: string, n: number) {
 }
 
 export default function Limit() {
-  const { request, answer } = useLocalSearchParams<{ request?: string; answer?: string }>();
+  const { request, answer, week } = useLocalSearchParams<{ request?: string; answer?: string; week?: string }>();
   const [plan, setPlan] = useState<string | null>(null);
   const [pick, setPick] = useState<"up" | "swap">("up");
   const [first, setFirst] = useState<Topic | null>(null);
@@ -28,12 +29,13 @@ export default function Limit() {
   const paid = plan === "basic" || plan === "plus";
   const opts = [
     ...(up ? [{ id: "up" as const, title: t("{plan}로 바꾸기", { plan: planName(up) }), side: t("월 {price}", { price: won(PLANS[up].month) }), desc: t("한 주에 리포트 {n}번 받아요.", { n: PLANS[up].week }) + (paid ? t(" 차액만 결제돼요.") : "") }] : []),
-    { id: "swap" as const, title: t("기존 리포트 바꾸기"), side: t("무료"), desc: t("{title} 대신 새 리포트를 받아요. 지난 리포트는 남아요.", { title: first?.title ?? t("지금 리포트") }) },
+    ...(week ? [] : [{ id: "swap" as const, title: t("기존 리포트 바꾸기"), side: t("무료"), desc: t("{title} 대신 새 리포트를 받아요. 지난 리포트는 남아요.", { title: first?.title ?? t("지금 리포트") }) }]),
   ];
   return (
     <Sheet title={plan ? limitTitle(plan, weekLimit(plan)) : " "} footer={
       <ButtonPair label={t("확인")} onCancel={() => router.back()} onPress={() => {
         if (pick === "up" && up) router.replace({ pathname: "/paywall", params: { plan: up } });
+        else if (week) router.back();
         // 설정에서 "끄거나 삭제" 말풍선을 띄우고, 끄면 만들던 리포트를 이어서 만든다
         else if (first) router.replace({ pathname: "/topic/[id]/settings", params: { id: first.id, swap: "1", request: request ?? "", answer: answer ?? "" } });
       }} />
