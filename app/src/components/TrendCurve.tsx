@@ -1,5 +1,5 @@
 // "지금 어디쯤일까" 트렌드 곡선: 0 막 뜨기 시작 → 0.5 정점 → 1 식는 중.
-// 곡선 위 점에는 번호만, 이름은 아래 목록에 (같은 자리에 몰려도 겹치거나 잘리지 않게)
+// 곡선은 분포만 (번호 없는 점), 이름은 아래에 상태별로 묶어 위에서 아래로: 새로 등장 → 뜨는 중 → 정점 → 식는 중
 import { Text, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 import { color, font, stageColor } from "../theme/tokens";
@@ -12,7 +12,7 @@ const D = "M6 150 C 70 150, 110 26, 157 26 C 204 26, 244 150, 308 150";
 const MAX = 8;
 const GAP = 0.07; // 점끼리 최소 간격 (곡선 위치 기준)
 const EDGE = 0.04;
-const MIN_PX = 23; // 점(지름 20) 사이 최소 거리
+const MIN_PX = 19; // 점(지름 16) 사이 최소 거리
 
 function bez(t: number, a: number[], b: number[], c: number[], d: number[]) {
   const u = 1 - t;
@@ -53,9 +53,16 @@ function spread(pos: number[]) {
   return out;
 }
 
+// 읽는 순서: 아직 덜 뜬 것(쓸모 큰 것)부터. 같은 상태 안에서는 리포트 순서 그대로
+export const STAGE_ORDER = ["new", "rising", "peak", "cooling"];
+export function byStage<T extends { stage: string }>(items: T[]): T[] {
+  const r = (s: string) => { const k = STAGE_ORDER.indexOf(s); return k < 0 ? 1 : k; };
+  return items.map((it, k) => ({ it, k })).sort((a, b) => r(a.it.stage) - r(b.it.stage) || a.k - b.k).map((o) => o.it);
+}
+
 export function TrendCurve({ items }: { items: { name: string; stage: string; pos: number }[] }) {
-  // 번호는 곡선 왼쪽(막 뜨기 시작)부터 차례로. 아래 목록도 같은 순서라 1→N 따라 읽으면 된다
-  const list = items.slice(0, MAX).map((it, k) => ({ it, k })).sort((a, b) => a.it.pos - b.it.pos || a.k - b.k).map((o) => o.it);
+  const list = byStage(items.slice(0, MAX));
+  const groups = STAGE_ORDER.map((st) => ({ st, names: list.filter((i) => (STAGE_ORDER.includes(i.stage) ? i.stage : "rising") === st).map((i) => i.name) })).filter((g) => g.names.length);
   const at = spread(list.map((i) => i.pos));
   const label = t("트렌드 곡선: ") + list.map((i) => `${i.name} ${i.pos < 0.45 ? t("올라가는 중") : i.pos <= 0.55 ? t("꼭대기") : t("내려가는 중")}`).join(", ");
   return (
@@ -66,25 +73,24 @@ export function TrendCurve({ items }: { items: { name: string; stage: string; po
         {list.map((it, i) => {
           const [x, y] = pointAt(at[i]);
           const [, , dot] = stageColor[it.stage] ?? stageColor.rising;
-          return [
-            <Circle key={`c${i}`} cx={x} cy={y} r={10} fill={dot} stroke={color.white} strokeWidth={2.5} />,
-            <SvgText key={`n${i}`} x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight="700" fill={color.white} fontFamily={font.bodyBold}>{i + 1}</SvgText>,
-          ];
+          return <Circle key={`c${i}`} cx={x} cy={y} r={8} fill={dot} stroke={color.white} strokeWidth={2.5} />;
         })}
         <SvgText x={6} y={H - 2} fontSize={11} fill={color.text4} fontFamily={font.body}>{t("막 뜨기 시작")}</SvgText>
         <SvgText x={157} y={H - 2} textAnchor="middle" fontSize={11} fill={color.text4} fontFamily={font.body}>{t("정점")}</SvgText>
         <SvgText x={308} y={H - 2} textAnchor="end" fontSize={11} fill={color.text4} fontFamily={font.body}>{t("식는 중")}</SvgText>
       </Svg>
-      <View style={{ gap: 8 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {list.map((it, i) => {
-          const [, ink, dot] = stageColor[it.stage] ?? stageColor.rising;
+      <View style={{ gap: 10 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {groups.map(({ st, names }) => {
+          const [, ink, dot] = stageColor[st];
           return (
-            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: dot, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: font.bodyBold, fontSize: 11, color: color.white }}>{i + 1}</Text>
+            <View key={st} style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ minWidth: 72, flexDirection: "row", alignItems: "center", gap: 6, height: 20 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot }} />
+                <Text style={{ fontFamily: font.bodyBold, fontSize: 12, color: ink }}>{t(STAGE_LABEL[st] ?? "")}</Text>
               </View>
-              <Text numberOfLines={1} style={{ flex: 1, fontFamily: font.bodyBold, fontSize: 14, color: color.ink }}>{it.name}</Text>
-              <Text style={{ fontFamily: font.bodyBold, fontSize: 12, color: ink }}>{t(STAGE_LABEL[it.stage] ?? "")}</Text>
+              <View style={{ flex: 1, gap: 6 }}>
+                {names.map((n) => <Text key={n} numberOfLines={1} style={{ fontFamily: font.bodyBold, fontSize: 14, lineHeight: 20, color: color.ink }}>{n}</Text>)}
+              </View>
             </View>
           );
         })}

@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, TextButton, Title, WeekBars } from "../../components/ui";
 import { Icon } from "../../components/Icon";
-import { TrendCurve } from "../../components/TrendCurve";
+import { byStage, TrendCurve } from "../../components/TrendCurve";
 import { color, font, radius, space } from "../../theme/tokens";
 import { getReport, getTopic, isAnonymous, ItemTrend, itemTrends, listReports, markRead, Report, runTopic, sendFeedback, Topic } from "../../lib/api";
 import { md } from "../../lib/format";
@@ -53,7 +53,8 @@ export default function ReportScreen() {
 
   if (!rep) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
   const p = rep.payload;
-  const items = p?.items ?? [];
+  // 곡선 목록과 본문 모두 상태순 (새로 등장 → 뜨는 중 → 정점 → 식는 중)
+  const items = byStage(p?.items ?? []);
   // 몇 주째 조용한지 (최근 리포트부터 연속으로 quiet), 최근 4주 읽은 글 수
   let quietWeeks = 0;
   for (const x of past) { if (x.payload?.quiet) quietWeeks++; else break; }
