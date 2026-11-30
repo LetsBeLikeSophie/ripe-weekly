@@ -1,5 +1,5 @@
 // 서버와 주고받는 것 전부. 화면은 여기 함수만 부른다.
-import { setLang, t } from "./i18n";
+import { getLang, setLang, t } from "./i18n";
 import { Platform } from "react-native";
 import { db, supabase } from "./supabase";
 
@@ -36,7 +36,7 @@ export async function ensureProfile() {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return;
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul";
-  const lang = (Intl.DateTimeFormat().resolvedOptions().locale || "ko").slice(0, 2);
+  const lang = getLang(); // 로그인 전에 고른 화면 언어(없으면 폰 언어)
   await db().from("profiles").upsert(
     { user_id: u.user.id, timezone: tz, language: lang, country: lang === "ko" ? "KR" : null },
     { onConflict: "user_id", ignoreDuplicates: true },

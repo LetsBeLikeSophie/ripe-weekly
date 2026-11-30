@@ -6,7 +6,7 @@ import { Sheet } from "../components/Sheet";
 import { CheckCircle, divider, T } from "../components/ui";
 import { color, radius } from "../theme/tokens";
 import { getProfile, updateProfile } from "../lib/api";
-import { getLang, locale, t } from "../lib/i18n";
+import { getLang, locale, setLang, t } from "../lib/i18n";
 
 // name: 그 나라 말 그대로 (한국어 / English / 日本語), sub: 지금 화면 언어로 된 이름 (같으면 영어 이름, 그것도 같으면 숨김)
 // name: 그 나라 말 그대로, sub: 지금 화면 언어로 된 이름 (한·영·일은 사전, 나머지는 영어 이름). 같으면 숨김
@@ -34,9 +34,9 @@ const subName = (l: (typeof LANGS)[number]) => { const s = shown(l); return !sam
 
 export default function Language() {
   const [cur, setCur] = useState<string | null>(null);
-  useEffect(() => { getProfile().then((p) => setCur(p?.language ?? "ko")); }, []);
+  useEffect(() => { getProfile().then((p) => setCur(p?.language ?? getLang())); }, []);
   // 시트를 먼저 닫고 언어를 바꾼다 (바꾸는 순간 화면을 다시 그려서, 시트가 열린 채로 남지 않게)
-  const pick = (id: string) => { setCur(id); setTimeout(() => { router.back(); setTimeout(() => updateProfile({ language: id }), 250); }, 200); };
+  const pick = (id: string) => { setCur(id); setTimeout(() => { router.back(); setTimeout(() => { setLang(id); updateProfile({ language: id }); }, 250); }, 200); };
   return (
     <Sheet title={t("언어")}>
       <ScrollView style={{ maxHeight: 420, flexGrow: 0 }}>
