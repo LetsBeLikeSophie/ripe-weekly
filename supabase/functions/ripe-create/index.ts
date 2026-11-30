@@ -73,6 +73,9 @@ Deno.serve(async (req) => {
     if (profile?.plan === "expired") return json({ code: "trial_expired", error: "체험이 끝났어요" });
     const [{ full }] = await sql`select ripe.week_used(${userId}, null) >= ripe.week_limit(${profile?.plan ?? "trial"}) as full`;
     if (full) return json({ code: "limit", error: "리포트를 더 만들 수 없어요" });
+    // 최근 7일에 받은 리포트 수도 본다 (끄고 새로 만들어 첫 리포트를 또 받는 것 막기)
+    const [{ got }] = await sql`select ripe.week_received(${userId}) >= ripe.week_limit(${profile?.plan ?? "trial"}) as got`;
+    if (got) return json({ code: "week_full", error: "이번 주에 받을 리포트를 다 받았어요" });
     // 리포트 언어는 사용자가 적은 글을 먼저 따른다 (폰이 영어여도 한글로 적으면 한국어). 다르면 프로필도 맞춘다
     const written = detectLang(request);
     const language = written ?? profile?.language ?? "ko";
