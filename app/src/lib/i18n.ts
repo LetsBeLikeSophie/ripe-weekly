@@ -35,6 +35,8 @@ let lang: UiLang = device();
 const subs = new Set<() => void>();
 
 export function getLang() { return lang; }
+// 언어 이름 (그 나라 말 그대로)
+export const LANG_NATIVE: Record<string, string> = { ko: "한국어", en: "English", ja: "日本語", zh: "简体中文", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", it: "Italiano", vi: "Tiếng Việt", th: "ไทย", id: "Bahasa Indonesia" };
 export function setLang(l?: string | null) {
   const n = norm(l);
   if (n === lang) return;

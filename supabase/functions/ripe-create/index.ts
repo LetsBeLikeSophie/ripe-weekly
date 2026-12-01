@@ -21,7 +21,7 @@ function buildPrompt(lang: string, f: { reader: string; decision: string; scope:
     "- 지난번 이후 새로 나왔거나 크게 바뀐 것만 다룹니다. 새로운 게 없으면 억지로 채우지 말고 없다고 적습니다.",
     "- 항목마다: 무엇인지 1~2문장, 단계(새로 등장 / 뜨는 중 / 정점 / 식는 중), 이 독자에게 주는 의미 한 줄, 출처 링크.",
     "- 한 항목은 서로 다른 출처 2곳 이상으로 확인합니다. 한 브랜드 제품은 더 넓은 흐름의 예시로만 씁니다.",
-    "- 해외 소식은 국내로 넘어올 가능성이 클 때만 넣고, 그 이유를 적습니다.",
+    "- 다른 나라 소식은 어느 나라 이야기인지 밝힙니다.",
     "- 숫자는 출처가 있을 때만 씁니다. 전문 용어는 본문에 쓴 것만 짧게 풀어 줍니다.",
     `- 어조: ${tone}. 읽는 데 약 3분. 모두 한국어로 씁니다.`,
   ].filter((x, i) => x !== "" || i === 4).join("\n");
@@ -35,7 +35,7 @@ function buildPrompt(lang: string, f: { reader: string; decision: string; scope:
     "- Only items that are new or changed a lot since last time. If nothing is new, say so instead of filling space.",
     "- Per item: what it is in 1-2 sentences, stage (new / rising / peak / cooling), one line on what it means for this reader, a source link.",
     "- Each item needs at least two independent sources. A single brand's product is only an example of a wider trend.",
-    "- Overseas items only when they are likely to reach the reader's market, and say why.",
+    "- For news from other countries, say which country it is from.",
     "- Numbers only with a source. Explain a technical term only if it is used in the text.",
     `- Tone: ${tone}. About 3 minutes to read. Write everything in English.`,
   ].filter((x, i) => x !== "" || i === 4).join("\n");
@@ -52,9 +52,9 @@ Output exactly one JSON object and nothing else. Every user-facing string is in 
     ? `"reader": "", "decision": "", "scope": "", "extras": ""}
    - reader: who reads it, one sentence. decision: what they decide with it, one sentence. scope: topics and regions covered, 1-2 sentences. extras: anything else the user asked for (exclusions, focus), or "".`
     : `"prompt": ""}
-   - prompt: the weekly research instruction (the user can read it), about 8 short lines: who it is for and what they decide; scope and regions; only new or much-changed items, say so if nothing is new; per item what it is, stage (new / rising / peak / cooling), meaning for this user, source link; two independent sources per item; overseas only if likely to reach the user's market; numbers only with sources; tone for the depth; about 3 minutes; written in ${lang}.`}
+   - prompt: the weekly research instruction (the user can read it), about 8 short lines: who it is for and what they decide; scope and regions; only new or much-changed items, say so if nothing is new; per item what it is, stage (new / rising / peak / cooling), meaning for this user, source link; two independent sources per item; say which country an overseas item is from; numbers only with sources; tone for the depth; about 3 minutes; written in ${lang}.`}
    - title: 2-12 characters/words from the user's own words. kind: trend|news|research|release|policy|market. depth: easy|practitioner|expert (from the standpoint, default easy).
-   - regions: ISO codes; default the user's country, plus "GLOBAL" when things abroad usually reach that market first. research_key: short English slug "<field>|KR+GLOBAL", no personal details.
+   - regions: ISO codes. Default ["GLOBAL", <user_country>]: sources from anywhere in the world, plus the user's country searched in its own language. Only when the user explicitly limits the countries (e.g. "only in Korea", "한국 내에서만"), use exactly those country codes and no GLOBAL. research_key: short English slug "<field>|KR+GLOBAL", no personal details.
    - icon: one of ${ICONS.join(", ")}. cron: "minute hour * * weekday" (0=Sunday), default "0 8 * * 2".
    - summary_tags: 3-4 very short tags about THIS report (standpoint, regions, reading time, extras).`;
 
@@ -127,6 +127,9 @@ Deno.serve(async (req) => {
     spec.kind = ["trend", "news", "research", "release", "policy", "market"].includes(spec.kind) ? spec.kind : "trend";
     spec.depth = ["easy", "practitioner", "expert"].includes(spec.depth) ? spec.depth : "easy";
     if (!spec.prompt || !spec.title) throw new Error("리포트 설정을 만들지 못했어요");
+    // 검색 범위: 기본은 전 세계 + 사용자 나라. 사용자가 나라를 정한 경우만 그 나라들
+    const regions = (Array.isArray(spec.regions) ? spec.regions : []).map((x: unknown) => String(x).trim().toUpperCase()).filter((x: string) => /^([A-Z]{2}|GLOBAL)$/.test(x));
+    spec.regions = regions.length ? [...new Set(regions)] : ["GLOBAL", country];
 
     const topic = await sql.begin(async (tx) => {
       const [t] = await tx`

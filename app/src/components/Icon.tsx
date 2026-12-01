@@ -5,7 +5,7 @@ import { color } from "../theme/tokens";
 export type IconName =
   | "back" | "close" | "mic" | "share" | "chat" | "gear" | "trash" | "check" | "refresh" | "wifiOff"
   | "plus" | "list" | "lock" | "eye" | "eyeOff" | "copy" | "undo" | "pencil" | "chevronRight" | "chevronDown" | "send"
-  | "clock" | "shield"
+  | "clock" | "shield" | "globe"
   // 리포트 아이콘 (AI가 고르는 키와 같은 이름)
   | "cake" | "coffee" | "music" | "house" | "chart" | "shopping-bag" | "flask" | "chip" | "shirt" | "sparkle"
   | "plane" | "book" | "leaf" | "game" | "camera" | "heart" | "megaphone" | "briefcase";
@@ -33,6 +33,7 @@ const paths: Record<IconName, string[]> = {
   chevronDown: ["M6 9l6 6 6-6"],
   send: ["M5 12h14M13 6l6 6-6 6"],
   clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 7v5l3 2"],
+  globe: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M3 12h18", "M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"],
   shield: ["M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"],
   cake: ["M4 20h16v-8H4z", "M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.5 4 0", "M12 12V8", "M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"],
   coffee: ["M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z", "M17 10h1.5a2.5 2.5 0 0 1 0 5H17", "M8 3v3M12 3v3"],
