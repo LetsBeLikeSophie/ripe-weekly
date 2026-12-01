@@ -155,6 +155,16 @@ export async function sendFeedback(report_id: string, value: string, kind: "chip
   await db().from("feedback").insert({ report_id, user_id: u.user.id, kind, value, item_key });
 }
 
+// 이 리포트에 내가 남긴 피드백 (다시 열었을 때 고른 칩 그대로 보이게)
+export async function listFeedback(report_id: string): Promise<{ kind: string; value: string }[]> {
+  const { data } = await db().from("feedback").select("kind, value").eq("report_id", report_id);
+  return (data ?? []) as { kind: string; value: string }[];
+}
+// 다시 눌러 끈 칩은 지운다 (반영 전인 것만 지워진다)
+export async function removeFeedback(report_id: string, value: string) {
+  await db().from("feedback").delete().eq("report_id", report_id).eq("value", value);
+}
+
 // ---------- 프로필 ----------
 export async function getProfile(): Promise<Profile | null> {
   const { data: u } = await supabase.auth.getUser();
