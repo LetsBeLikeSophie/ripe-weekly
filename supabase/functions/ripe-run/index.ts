@@ -3,7 +3,7 @@
 //  - 예약 실행은 x-cron-secret 헤더(Vault의 ripe_cron_secret) + {due: true}: 시간이 된 리포트들을 돌린다
 // 흐름: 공용 조사(같은 research_key 는 20시간 안 결과 재사용) → 사람마다 관점 맞춰 쓰기 → 저장
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { callClaude, countSources, cors, costUsd, isInternal, parseOrRepair, searchDigest, json, extractJson, langName, languageOk, domainOf, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
+import { applyEdits, FIX_SYSTEM, hasStrayScript, callClaude, countSources, cors, costUsd, isInternal, parseOrRepair, searchDigest, json, extractJson, langName, languageOk, domainOf, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
 
 const REUSE_HOURS = 20;
 const SEARCHES = { normal: 7, deep: 15 };
@@ -176,7 +176,49 @@ function visibleText(p: any) {
     .filter(Boolean).join(" ");
 }
 
+// 리포트 피드백을 지시문에 반영 (이번 회차 쓰기 전에). 말로 고치기와 같은 방식으로 줄만 고치고
+// "바뀐 내역"에 피드백 판으로 남긴다 → 설정에서 되돌릴 수 있다. 반영한 피드백은 applied
+// good(딱 좋아요)은 바꿀 게 없어 반영됨만. suggest:new·slow 는 지시문으로 못 바꾸는 것이라 그대로 둔다
+const FEEDBACK_ASK: Record<string, string> = {
+  too_long: "Make the report shorter: fewer items, tighter sentences.",
+  too_hard: "Explain more simply; avoid jargon or explain it.",
+  deeper: "Go deeper on each item: more context, why it matters, what to do.",
+  known: "The user already knew last report's items; prefer genuinely new, less obvious ones.",
+  not_me: "Last report did not fit the user; stick closer to their standpoint and drop items irrelevant to them.",
+  "suggest:wide": "Widen the scope a little to closely adjacent fields.",
+  "suggest:abroad": "Show overseas trends first, before domestic ones.",
+};
+async function applyFeedback(topicId: string) {
+  const rows = await sql`
+    select f.id, f.value from ripe.feedback f join ripe.reports r on r.id = f.report_id
+     where r.topic_id = ${topicId} and not f.applied and (f.value = 'good' or f.value = any(${Object.keys(FEEDBACK_ASK)}))
+     order by f.created_at`;
+  if (!rows.length) return;
+  const ids = rows.map((r: any) => r.id as string);
+  const asks = [...new Set(rows.map((r: any) => FEEDBACK_ASK[r.value]).filter(Boolean))];
+  if (!asks.length) { await sql`update ripe.feedback set applied = true where id = any(${ids}::uuid[])`; return; }
+  const [t] = await sql`select t.prompt, t.summary_tags, t.user_id, p.language from ripe.topics t left join ripe.profiles p on p.user_id = t.user_id where t.id = ${topicId}`;
+  const lang = String(t?.language ?? "ko");
+  const r = await callClaude({ model: MODELS.fast, maxTokens: 1200, system: FIX_SYSTEM(langName(lang)),
+    user: JSON.stringify({ current_prompt_lines: String(t.prompt).split("\n").map((l: string, i: number) => `${i}: ${l}`), current_tags: t.summary_tags, user_request: "Reader feedback on recent reports: " + asks.join(" ") }) });
+  const out = extractJson<any>(r.text);
+  await sql`insert into ripe.events (user_id, event, props) values (${t.user_id}, 'feedback_apply', ${sql.json({ topic_id: topicId, ok: !!out.ok, n: ids.length, cost_usd: costUsd(MODELS.fast, r.inputTokens, r.outputTokens, 0) })})`;
+  const newPrompt = out.ok ? applyEdits(String(t.prompt), out.edits) : null;
+  if (!newPrompt || newPrompt === t.prompt) { await sql`update ripe.feedback set applied = true where id = any(${ids}::uuid[])`; return; }
+  const newTags = Array.isArray(out.summary_tags) ? out.summary_tags.map(String).filter(Boolean).slice(0, 4) : [];
+  const tags = newTags.length >= 2 && !hasStrayScript(newTags.join(" "), lang) ? newTags : t.summary_tags;
+  const ko = lang.startsWith("ko");
+  const label = `${ko ? "피드백" : "Feedback"}: ${String(out.summary ?? "").trim() || (ko ? "반영" : "applied")}`.slice(0, 60);
+  await sql.begin(async (tx: any) => {
+    await tx`update ripe.topics set prompt = ${newPrompt}, summary_tags = ${tags} where id = ${topicId}`;
+    await tx`insert into ripe.prompt_versions (topic_id, user_id, prompt, reason, summary, summary_tags, feedback_ids) values (${topicId}, ${t.user_id}, ${newPrompt}, 'feedback', ${label}, ${tags}, ${ids}::uuid[])`;
+    await tx`update ripe.feedback set applied = true where id = any(${ids}::uuid[])`;
+  });
+}
+
 async function runTopic(topicId: string, reportId: string) {
+  // 피드백 반영이 실패해도 리포트는 지금 지시문으로 만든다
+  await applyFeedback(topicId).catch((e) => console.error("feedback", e));
   const [topic] = await sql`select * from ripe.topics where id = ${topicId}`;
   const known = (await sql`select name from ripe.items where topic_id = ${topicId} order by first_seen_at desc limit 40`).map((r: any) => r.name);
   try {
