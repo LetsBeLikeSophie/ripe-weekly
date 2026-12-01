@@ -1,8 +1,8 @@
 // B02 만들기: 한 줄 입력 + 예시, 막히면 많이 받는 주제
-import { useEffect, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { ComponentRef, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { router } from "expo-router";
-import { BottomNav, Button, Hand, IconButton, MicButton, Screen, Spacer, T, TextButton, Tile, Title } from "../components/ui";
+import { BottomNav, Button, Hand, IconButton, MicButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
 import { listTopics } from "../lib/api";
@@ -37,6 +37,9 @@ export default function Create() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hasTopics, setHasTopics] = useState(false);
+  // 예시·주제를 누르면 입력칸에 넣고 맨 위로 올려서 들어간 걸 바로 보이게
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const pick = (v: string) => { setText(v); scroller.current?.scrollTo({ y: 0, animated: true }); };
 
   // 적던 글: 열 때 불러오고, 바뀔 때마다 저장. 만들기를 누르면 지운다
   const [loaded, setLoaded] = useState(false);
@@ -58,7 +61,7 @@ export default function Create() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       {/* 아래 탭이 있을 땐 버튼을 띄우지 않고 입력칸 바로 아래에 둔다 (글을 가리지 않게) */}
-      <Screen scroll style={{ gap: 20 }} footer={hasTopics ? undefined :
+      <Screen scroll scrollRef={scroller} style={{ gap: 20 }} footer={hasTopics ? undefined :
         <>
           <View style={{ flexDirection: "row" }}><Button label={t("첫 리포트 받아 보기")} onPress={submit} loading={busy} disabled={!text.trim()} /></View>
           <T v="caption" c={color.text3} style={{ textAlign: "center" }}>{t("무료로 1번 받아 볼 수 있어요")}</T>
@@ -95,7 +98,7 @@ export default function Create() {
         <View style={{ gap: 10 }}>
           <T v="smallBold">{t("이렇게 써 보세요")}</T>
           {EXAMPLES().map((e) => (
-            <Pressable key={e} accessibilityRole="button" onPress={() => setText(e)}
+            <Pressable key={e} accessibilityRole="button" onPress={() => pick(e)}
               style={{ minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1.5, borderStyle: "dashed", borderColor: color.blueLine, justifyContent: "center" }}>
               <T v="small">“{e}”</T>
             </Pressable>
@@ -115,11 +118,18 @@ export default function Create() {
             </View>
             <T v="smallBold" style={{ marginTop: 6 }}>{t("요즘 많이 받아 보는 주제예요")}</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {POPULAR().map((p) => (
-                <Tile key={p} onPress={() => setText(p)} style={{ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, paddingHorizontal: 4 }}>
-                  <T v="smallBold" style={{ textAlign: "center" }}>{p}</T>
-                </Tile>
-              ))}
+              {/* 예시처럼 파란 점선 + "+": 누르면 입력칸에 들어가는 것. 고른 건 파랗게 채운다 */}
+              {POPULAR().map((p) => {
+                const on = text === p;
+                return (
+                  <Pressable key={p} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => pick(p)}
+                    style={({ pressed }) => ({ flexBasis: "30%", flexGrow: 1, minHeight: 48, borderRadius: 14, paddingHorizontal: 6, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4,
+                      borderWidth: 1.5, borderStyle: on ? "solid" : "dashed", borderColor: on ? color.blue : color.blueLine, backgroundColor: on ? color.blue : color.white, opacity: pressed ? 0.7 : 1 })}>
+                    <Icon name={on ? "check" : "plus"} size={14} stroke={on ? color.white : color.blue} />
+                    <T v="smallBold" c={on ? color.white : color.blue} style={{ textAlign: "center", flexShrink: 1 }}>{p}</T>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         )}
