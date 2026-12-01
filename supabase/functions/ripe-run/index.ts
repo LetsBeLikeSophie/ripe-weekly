@@ -68,7 +68,7 @@ const WRITE_SCHEMA = `{"headline":"","tldr":"","quiet":false,"items":[{"ref":0,"
 
 const WRITE_SYSTEM = (lang: string) => `You write the weekly report for the app "Ripe Weekly". Rewrite the research findings for this user, following their report instruction (standpoint, depth, scope).
 
-LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only. A proper noun may keep its original spelling in parentheses once. Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
+LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only. Names: use the name people actually use in ${lang} (e.g. Korean "머랭롤", "두쫀쿠"), with NO original-language spelling in parentheses. Only when no natural ${lang} name exists, keep the original spelling alone (e.g. a brand name). Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
 
 Rules
 - Use only facts in findings. Add nothing.
