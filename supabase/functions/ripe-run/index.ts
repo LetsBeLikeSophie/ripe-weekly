@@ -68,11 +68,11 @@ const WRITE_SCHEMA = `{"headline":"","tldr":"","quiet":false,"items":[{"ref":0,"
 
 const WRITE_SYSTEM = (lang: string) => `You write the weekly report for the app "Ripe Weekly". Rewrite the research findings for this user, following their report instruction (standpoint, depth, scope).
 
-LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only. Names: use the name people actually use in ${lang} (e.g. Korean "머랭롤", "두쫀쿠"), with NO original-language spelling in parentheses, unless the user's instruction asks to show original names. Only when no natural ${lang} name exists, keep the original spelling alone (e.g. a brand name). Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
+LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only, even if the user's instruction names another language. Names: use the name people actually use in ${lang} (e.g. Korean "머랭롤", "두쫀쿠"), with NO original-language spelling in parentheses, unless the user's instruction asks to show original names. Only when no natural ${lang} name exists, keep the original spelling alone (e.g. a brand name). Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
 
 Rules
 - Use only facts in findings. Add nothing.
-- Drop findings items whose source_count is below 2, and overseas items whose reaches_user_market is "unlikely".
+- Drop findings items whose source_count is below 2.
 - headline: one short line about THIS week's single most important finding. Do not reuse any wording from these instructions.
 - tldr: one or two sentences for a busy reader.
 - per item: ref = index of the findings item it comes from; name; stage (new|rising|peak|cooling); desc in 1-2 sentences; angle = one line on what it means for this user's standpoint (null if nothing useful). Do not output sources or links; they are attached from findings by ref.
@@ -137,7 +137,7 @@ function toMarkdown(p: any) {
 
 // 코드로 한 번 더 걸러내기: 출처 2곳 미만 항목 빼기, 본문에 없는 용어 풀이 빼기, 링크 채우기
 // 출처·링크는 조사 결과(findings)에서 ref로 붙인다 (쓰는 단계는 출처를 다시 적지 않는다)
-function clean(p: any, findings: any, days: number) {
+function clean(p: any, findings: any, days: number, global: boolean) {
   const fItems: any[] = findings?.items ?? [];
   const items = (Array.isArray(p?.items) ? p.items : []).map((it: any) => {
     const f = Number.isInteger(it?.ref) ? fItems[it.ref] : null;
@@ -146,7 +146,7 @@ function clean(p: any, findings: any, days: number) {
   }).filter((it: any) => {
     if (!it?.name) return false;
     const f = fItems[it.ref];
-    if (f?.overseas && f?.reaches_user_market === "unlikely") return false;
+    if (!global && f?.overseas && f?.reaches_user_market === "unlikely") return false;
     if (isStale(f, findings?.source_dates ?? {}, days)) return false;
     const domains = new Set(it.sources.map((x: any) => domainOf(x.url)).filter(Boolean));
     return domains.size >= 2;
@@ -161,11 +161,11 @@ function clean(p: any, findings: any, days: number) {
 }
 // 쓰는 단계에는 출처 목록 대신 출처 수만 넘긴다 (출력이 길어져 잘리는 것 방지)
 // 오래된 항목은 쓰는 단계에 아예 넘기지 않는다 (ref 번호는 원래대로)
-function forWriter(findings: any, days: number) {
+function forWriter(findings: any, days: number, global: boolean) {
   const { source_dates: dates = {}, ...rest } = findings ?? {};
   return {
     ...rest,
-    items: (findings?.items ?? []).map((f: any, i: number) => ({ f, i })).filter(({ f }: any) => !isStale(f, dates, days))
+    items: (findings?.items ?? []).map((f: any, i: number) => ({ f, i })).filter(({ f }: any) => !isStale(f, dates, days) && (global || !(f?.overseas && f?.reaches_user_market === "unlikely")))
       .map(({ f: { sources, ...it }, i }: any) => ({
         ref: i, ...it, source_count: new Set((sources ?? []).map((x: any) => domainOf(x?.url ?? "")).filter(Boolean)).size,
       })),
@@ -222,27 +222,31 @@ async function runTopic(topicId: string, reportId: string) {
   await applyFeedback(topicId).catch((e) => console.error("feedback", e));
   const [topic] = await sql`select * from ripe.topics where id = ${topicId}`;
   const known = (await sql`select name from ripe.items where topic_id = ${topicId} order by first_seen_at desc limit 40`).map((r: any) => r.name);
+  // 리포트 언어 = 지금 프로필 언어 (설정에서 바꾸면 다음 회차부터). 검색 범위에 GLOBAL 이 있으면 해외 소식을 거르지 않는다
+  const [pf] = await sql`select language from ripe.profiles where user_id = ${topic.user_id}`;
+  const lang = String(pf?.language ?? topic.output_language ?? "ko");
+  const global = (topic.regions ?? []).includes("GLOBAL");
   try {
     const { run, reused } = await research(topic, known);
     const w = await callClaude({
       model: MODELS.fast,
-      system: WRITE_SYSTEM(langName(topic.output_language)),
+      system: WRITE_SYSTEM(langName(lang)),
       maxTokens: 12000,
-      user: JSON.stringify({ prompt: topic.prompt, depth: topic.depth, language: topic.output_language, known_items: known, findings: forWriter(run.findings, staleDays(topic.kind)) }),
+      user: JSON.stringify({ prompt: topic.prompt, depth: topic.depth, language: lang, known_items: known, findings: forWriter(run.findings, staleDays(topic.kind), global) }),
     });
     const wp = await parseOrRepair<any>(w.text, WRITE_SCHEMA);
-    let payload = clean(wp.value, run.findings, staleDays(topic.kind));
+    let payload = clean(wp.value, run.findings, staleDays(topic.kind), global);
     let writeCost = costUsd(MODELS.fast, w.inputTokens + wp.inTok, w.outputTokens + wp.outTok, 0);
     // 사용자 언어 확인: 아니면 한 번 다시 쓰게 한다
-    if (!languageOk(visibleText(payload), topic.output_language)) {
+    if (!languageOk(visibleText(payload), lang)) {
       const fix = await callClaude({
         model: MODELS.fast, maxTokens: 8000,
-        system: `Rewrite every user-facing string of this JSON (headline, tldr, name, desc, angle, term.word, term.meaning, watch_next) in ${langName(topic.output_language)}. Keep ref, stage values and meaning unchanged. Output the JSON only.`,
+        system: `Rewrite every user-facing string of this JSON (headline, tldr, name, desc, angle, term.word, term.meaning, watch_next) in ${langName(lang)}. Keep ref, stage values and meaning unchanged. Output the JSON only.`,
         user: JSON.stringify({ ...payload, items: payload.items.map(({ sources: _s, link: _l, ...rest }: any) => rest) }),
       });
-      payload = clean(extractJson<any>(fix.text), run.findings, staleDays(topic.kind));
+      payload = clean(extractJson<any>(fix.text), run.findings, staleDays(topic.kind), global);
       writeCost += costUsd(MODELS.fast, fix.inputTokens, fix.outputTokens, 0);
-      if (!languageOk(visibleText(payload), topic.output_language)) throw new Error("리포트를 사용자 언어로 맞추지 못했어요");
+      if (!languageOk(visibleText(payload), lang)) throw new Error("리포트를 사용자 언어로 맞추지 못했어요");
     }
     // 공용 조사를 새로 했으면 그 비용은 이 리포트에 붙이고, 재사용이면 쓰기 비용만
     const researchCost = reused ? 0 : Number(run.cost_usd ?? 0);

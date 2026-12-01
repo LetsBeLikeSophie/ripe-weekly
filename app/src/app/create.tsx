@@ -9,7 +9,7 @@ import { listTopics } from "../lib/api";
 import { useVoice } from "../lib/voice";
 import { supabase } from "../lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { t } from "../lib/i18n";
+import { getLang, LANG_NATIVE, t, useLang } from "../lib/i18n";
 
 const DRAFT = "ripe.createDraft"; // 다른 화면에 갔다 와도 적던 글을 그대로
 
@@ -28,6 +28,7 @@ const TIPS = (): [string, string][] => [
 const POPULAR = () => [t("디저트·카페"), t("잘 팔릴 상품"), t("AI 새 소식"), t("과학·연구"), t("릴스·숏폼"), t("부동산")];
 
 export default function Create() {
+  useLang(); // 언어를 바꾸고 돌아오면 다시 그린다
   const [text, setText] = useState("");
   const [lost, setLost] = useState(false);
   const [shown, setShown] = useState(false); // 앱: 음성 인식이 아직 없어서 표시만
@@ -67,8 +68,14 @@ export default function Create() {
           <T v="caption" c={color.text3} style={{ textAlign: "center" }}>{t("무료로 1번 받아 볼 수 있어요")}</T>
         </>
       }>
-        <View style={{ marginTop: 8, marginLeft: -10 }}>
+        <View style={{ marginTop: 8, marginLeft: -10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           {hasTopics ? <View style={{ height: 44 }} /> : <IconButton name="back" label={t("뒤로")} onPress={() => router.back()} />}
+          {/* 리포트 언어: 지금 언어를 보여 주고 누르면 바꾸기 */}
+          <Pressable accessibilityRole="button" accessibilityLabel={t("언어") + ": " + (LANG_NATIVE[getLang()] ?? getLang())} onPress={() => router.push("/language")} hitSlop={6}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.blueLine, opacity: pressed ? 0.6 : 1 })}>
+            <Icon name="globe" size={18} stroke={color.blue} />
+            <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{LANG_NATIVE[getLang()] ?? getLang()}</T>
+          </Pressable>
         </View>
         <View style={{ gap: 6 }}>
           <Hand lg>{t("편하게 한 줄이면 돼요")}</Hand>
