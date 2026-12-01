@@ -77,6 +77,7 @@ export default {
   "더 깊게 보고 싶어요": "Want more depth",
   "이미 아는 거예요": "Already knew this",
   "나랑 안 맞아요": "Not for me",
+  "원어도 같이 보기": "Show original names too",
   "새로 찾은 것 받아 보기": "Get what's new",
   "요즘 새로 늘고 있는 얘기를 새 리포트로 받아 볼까요?": "Want a new report on topics that are picking up lately?",
   "새로 찾은 것을 새 리포트로 만들게요": "We'll make a new report on what's new",

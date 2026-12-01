@@ -15,6 +15,7 @@ import { t } from "../../lib/i18n";
 const CHIPS = () => [
   ["good", t("딱 좋아요")], ["too_long", t("너무 길어요")], ["too_hard", t("너무 어려워요")],
   ["deeper", t("더 깊게 보고 싶어요")], ["known", t("이미 아는 거예요")], ["not_me", t("나랑 안 맞아요")],
+  ["names_original", t("원어도 같이 보기")],
 ] as const;
 const SUGGEST = () => [
   ["new", t("새로 찾은 것 받아 보기"), t("요즘 새로 늘고 있는 얘기를 새 리포트로 받아 볼까요?"), t("새로 찾은 것을 새 리포트로 만들게요")],
