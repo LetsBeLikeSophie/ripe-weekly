@@ -7,7 +7,7 @@ import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, Stage
 import { Icon } from "../../components/Icon";
 import { byStage, TrendCurve } from "../../components/TrendCurve";
 import { color, font, radius, space } from "../../theme/tokens";
-import { getReport, getTopic, isAnonymous, ItemTrend, itemTrends, listReports, markRead, Report, runTopic, sendFeedback, Topic } from "../../lib/api";
+import { getReport, getTopic, isAnonymous, ItemTrend, itemTrends, listFeedback, listReports, markRead, removeFeedback, Report, runTopic, sendFeedback, Topic } from "../../lib/api";
 import { md } from "../../lib/format";
 import { t } from "../../lib/i18n";
 
@@ -41,6 +41,12 @@ export default function ReportScreen() {
       setRep(r);
       if (!r) return;
       markRead(id);
+      // 전에 고른 피드백 칩·바꿔 보기 그대로 보이게
+      listFeedback(id).then((fb) => {
+        setChips(Object.fromEntries(fb.filter((f) => f.kind === "chip").map((f) => [f.value, true])));
+        const s = fb.find((f) => f.value.startsWith("suggest:"));
+        setSug(s ? s.value.slice(8) : null);
+      }).catch(() => {});
       const [tp, tr, a] = await Promise.all([getTopic(r.topic_id), itemTrends(r.topic_id), isAnonymous()]);
       setTopic(tp); setTrends(tr); setAnon(a);
       if (r.payload?.quiet) {
@@ -103,7 +109,12 @@ export default function ReportScreen() {
   const feedback = (key: string) => {
     const on = !chips[key];
     setChips({ ...chips, [key]: on });
-    if (on) sendFeedback(id, key);
+    if (on) sendFeedback(id, key); else removeFeedback(id, key);
+  };
+  const suggest = (k: string) => {
+    if (sug) removeFeedback(id, `suggest:${sug}`);
+    if (sug === k) { setSug(null); return; }
+    setSug(k); sendFeedback(id, `suggest:${k}`, "text");
   };
 
   return (
@@ -141,7 +152,7 @@ export default function ReportScreen() {
               {SUGGEST().map(([k, title, desc]) => {
                 const on = sug === k;
                 return (
-                  <ChoiceCard key={k} role="button" on={on} onPress={() => { if (on) { setSug(null); return; } setSug(k); sendFeedback(id, `suggest:${k}`, "text"); }}
+                  <ChoiceCard key={k} role="button" on={on} onPress={() => suggest(k)}
                     style={{ paddingVertical: 12, paddingHorizontal: 14, gap: 2 }}>
                     <T v="bodyBold" c={on ? color.white : color.ink}>{title}</T>
                     <T v="caption" c={on ? color.white : color.ink} style={{ opacity: 0.85 }}>{desc}</T>
