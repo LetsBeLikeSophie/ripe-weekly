@@ -1,5 +1,5 @@
 // 공통 부품: 화면은 이 파일의 부품만 조립해서 만든다.
-import { ReactNode } from "react";
+import { ComponentRef, ReactNode, Ref } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -8,8 +8,8 @@ import { Icon, IconName, KakaoLogo, TOPIC_ICONS } from "./Icon";
 import { t } from "../lib/i18n";
 
 // ---------- 화면 틀 ----------
-export function Screen({ children, scroll = false, bg = color.bg, padded = true, top, footer, style }: {
-  children: ReactNode; scroll?: boolean; bg?: string; padded?: boolean; top?: ReactNode; footer?: ReactNode; style?: StyleProp<ViewStyle>;
+export function Screen({ children, scroll = false, bg = color.bg, padded = true, top, footer, style, scrollRef }: {
+  children: ReactNode; scroll?: boolean; bg?: string; padded?: boolean; top?: ReactNode; footer?: ReactNode; style?: StyleProp<ViewStyle>; scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
 }) {
   const inset = useSafeAreaInsets();
   const pad: ViewStyle = { paddingHorizontal: padded ? space.screenX : 0, gap: space.gap };
@@ -17,7 +17,7 @@ export function Screen({ children, scroll = false, bg = color.bg, padded = true,
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: inset.top }}>
       {top ? <View style={{ paddingHorizontal: padded ? space.screenX : 0 }}>{top}</View> : null}
       {scroll ? (
-        <ScrollView contentContainerStyle={[pad, { paddingBottom: 24, flexGrow: 1 }, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        <ScrollView ref={scrollRef} contentContainerStyle={[pad, { paddingBottom: 24, flexGrow: 1 }, style]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
       ) : (
         <View style={[pad, { flex: 1 }, style]}>{children}</View>
       )}
