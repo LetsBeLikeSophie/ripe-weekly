@@ -68,7 +68,7 @@ const WRITE_SCHEMA = `{"headline":"","tldr":"","quiet":false,"items":[{"ref":0,"
 
 const WRITE_SYSTEM = (lang: string) => `You write the weekly report for the app "Ripe Weekly". Rewrite the research findings for this user, following their report instruction (standpoint, depth, scope).
 
-LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only. Names: use the name people actually use in ${lang} (e.g. Korean "머랭롤", "두쫀쿠"), with NO original-language spelling in parentheses. Only when no natural ${lang} name exists, keep the original spelling alone (e.g. a brand name). Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
+LANGUAGE: write every user-facing string (headline, tldr, name, desc, angle, term, watch_next) in ${lang} only. Names: use the name people actually use in ${lang} (e.g. Korean "머랭롤", "두쫀쿠"), with NO original-language spelling in parentheses, unless the user's instruction asks to show original names. Only when no natural ${lang} name exists, keep the original spelling alone (e.g. a brand name). Use the polite, friendly register of that language (Korean: 해요체, Japanese: です/ます).
 
 Rules
 - Use only facts in findings. Add nothing.
@@ -185,6 +185,7 @@ const FEEDBACK_ASK: Record<string, string> = {
   deeper: "Go deeper on each item: more context, why it matters, what to do.",
   known: "The user already knew last report's items; prefer genuinely new, less obvious ones.",
   not_me: "Last report did not fit the user; stick closer to their standpoint and drop items irrelevant to them.",
+  names_original: "Show each item's original-language name in parentheses after its name (e.g. 머랭롤 (meringue roll)).",
   "suggest:wide": "Widen the scope a little to closely adjacent fields.",
   "suggest:abroad": "Show overseas trends first, before domestic ones.",
 };
