@@ -8,7 +8,7 @@ import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, Text
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
-import { getProfile, getTopic, listPromptVersions, listTopics, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { getProfile, getTopic, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { cronDays, nextPlan, planName, weekLimit } from "../../../lib/plans";
 import { getLang, t } from "../../../lib/i18n";
 import { DAYS, daySep, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
@@ -17,10 +17,17 @@ const HOURS = [7, 8, 12, 19];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // 월~일 순서로 보여 준다 (cron 은 0=일)
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "Menlo, Consolas, monospace" });
 
+// 리포트 피드백 칩 이름 (리포트 화면과 같은 글)
+const FEEDBACK_LABEL = (): Record<string, string> => ({
+  too_long: t("너무 길어요"), too_hard: t("너무 어려워요"), deeper: t("더 깊게 보고 싶어요"), known: t("이미 아는 거예요"),
+  not_me: t("나랑 안 맞아요"), names_original: t("원어도 같이 보기"), "suggest:wide": t("범위 넓히기"), "suggest:abroad": t("해외 먼저 보기"),
+});
+
 export default function TopicSettings() {
   const { id, swap, request, answer } = useLocalSearchParams<{ id: string; swap?: string; request?: string; answer?: string }>();
   const [tp, setTp] = useState<Topic | null>(null);
   const [log, setLog] = useState<PromptVersion[]>([]);
+  const [waiting, setWaiting] = useState<{ id: string; value: string; created_at: string }[]>([]);
   const [whenOpen, setWhenOpen] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -33,7 +40,7 @@ export default function TopicSettings() {
   const [plan, setPlan] = useState<string | null>(null);
   const [others, setOthers] = useState(0);
   const load = useCallback(() => {
-    getTopic(id).then(setTp); listPromptVersions(id).then(setLog);
+    getTopic(id).then(setTp); listPromptVersions(id).then(setLog); listWaitingFeedback(id).then(setWaiting).catch(() => {});
     getProfile().then((p) => { setPlan(p?.plan ?? null); setLimit(weekLimit(p?.plan)); });
     listTopics().then((all) => setOthers(all.filter((x) => x.enabled && x.id !== id).reduce((s, x) => s + cronDays(x.cron), 0)));
   }, [id]);
@@ -210,6 +217,14 @@ export default function TopicSettings() {
         <View style={{ gap: 8 }}>
           <SectionLabel>{t("바뀐 내역")}</SectionLabel>
           <View style={{ backgroundColor: color.white, borderRadius: 16, paddingLeft: 16, paddingRight: 8 }}>
+            {/* 리포트에서 누른 피드백: 다음 리포트 직전에 반영되고 그때 아래 내역으로 옮겨 간다 */}
+            {waiting.filter((w) => FEEDBACK_LABEL()[w.value]).map((w) => (
+              <View key={w.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingRight: 8 }, divider(false)]}>
+                <T v="micro" c={color.text4} style={{ width: 40 }}>{md(w.created_at)}</T>
+                <T v="smallBold" style={{ flex: 1 }}>{FEEDBACK_LABEL()[w.value]}</T>
+                <Badge label={t("다음 리포트부터")} />
+              </View>
+            ))}
             {log.map((l, i) => (
               <View key={l.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }, divider(i === log.length - 1)]}>
                 <T v="micro" c={color.text4} style={{ width: 40 }}>{md(l.created_at)}</T>

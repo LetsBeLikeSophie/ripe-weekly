@@ -156,6 +156,11 @@ export async function sendFeedback(report_id: string, value: string, kind: "chip
 }
 
 // 이 리포트에 내가 남긴 피드백 (다시 열었을 때 고른 칩 그대로 보이게)
+// 리포트에서 누른 피드백 중 아직 지시문에 반영 안 된 것 (다음 리포트 만들기 직전에 반영된다)
+export async function listWaitingFeedback(topic_id: string): Promise<{ id: string; value: string; created_at: string }[]> {
+  const { data } = await db().from("feedback").select("id, value, created_at, reports!inner(topic_id)").eq("reports.topic_id", topic_id).eq("applied", false).order("created_at", { ascending: false });
+  return ((data ?? []) as { id: string; value: string; created_at: string }[]).map(({ id, value, created_at }) => ({ id, value, created_at }));
+}
 export async function listFeedback(report_id: string): Promise<{ kind: string; value: string }[]> {
   const { data } = await db().from("feedback").select("kind, value").eq("report_id", report_id);
   return (data ?? []) as { kind: string; value: string }[];
