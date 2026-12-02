@@ -1,6 +1,6 @@
 // ripe-create: 사용자가 한 말 → 리포트 설정(지시문 포함) 만들기. 부족하면 질문 하나 돌려줌.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { detectLang, hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, parseOrRepair, resolveUser, sql } from "../_shared/shared.ts";
+import { anonUsedUp, detectLang, hasStrayScript, callClaude, cors, costUsd, extractJson, json, langName, languageOk, MODELS, nextRun, parseOrRepair, resolveUser, sql } from "../_shared/shared.ts";
 
 const ICONS = ["cake", "coffee", "music", "house", "chart", "shopping-bag", "flask", "chip", "shirt", "sparkle", "plane", "book", "leaf", "game", "camera", "heart", "megaphone", "briefcase"];
 
@@ -81,6 +81,8 @@ Deno.serve(async (req) => {
     const [profile] = await sql`select country, language, timezone, plan from ripe.profiles where user_id = ${userId}`;
     // 요금제: 체험이 끝났으면 못 만든다. 한 주에 받는 리포트 수(체험·플러스 3, 베이직 1, 프로 7)가 다 찼으면 — AI 부르기 전에 막는다
     if (profile?.plan === "expired") return json({ code: "trial_expired", error: "체험이 끝났어요" });
+    // 가입 없이(익명)는 리포트 1개까지. 브라우저를 지우면 익명 계정이 새로 생기므로 두 번째부터는 로그인
+    if (await anonUsedUp(userId)) return json({ code: "login", error: "로그인하면 계속 받을 수 있어요" });
     const [{ full }] = await sql`select ripe.week_used(${userId}, null) >= ripe.week_limit(${profile?.plan ?? "trial"}) as full`;
     if (full) return json({ code: "limit", error: "리포트를 더 만들 수 없어요" });
     // 최근 7일에 받은 리포트 수도 본다 (끄고 새로 만들어 첫 리포트를 또 받는 것 막기)

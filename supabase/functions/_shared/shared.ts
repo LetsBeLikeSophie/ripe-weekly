@@ -68,6 +68,17 @@ export async function resolveUser(req: Request, body: any): Promise<string | nul
   return null;
 }
 
+// 가입 없이(익명) 쓰는 사람이 리포트를 이미 받았거나 받는 중인지. 익명은 1개까지, 그다음은 로그인
+export async function anonUsedUp(userId: string): Promise<boolean> {
+  const [r] = await sql`
+    select u.is_anonymous and exists (
+      select 1 from ripe.reports r where r.user_id = u.id
+        and (r.status = 'succeeded' or (r.status = 'running' and r.started_at > now() - interval '30 minutes'))
+    ) as used
+    from auth.users u where u.id = ${userId}`;
+  return !!r?.used;
+}
+
 type Msg = { role: "user" | "assistant"; content: unknown };
 export type ClaudeResult = {
   text: string;

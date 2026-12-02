@@ -55,6 +55,7 @@ export default function Generating() {
       if (res.code === "limit") return router.replace({ pathname: "/limit", params: { request: params.request!, answer: params.answer ?? "" } });
       if (res.code === "week_full") return router.replace({ pathname: "/limit", params: { week: "1" } });
       if (res.code === "trial_expired") return router.replace("/trial-end");
+      if (res.code === "login") return router.replace("/login");
       if (res.error) return setErr(t(res.error));
       if (res.clarify) return router.replace({ pathname: "/clarify", params: { request: params.request!, question: res.clarify.question, options: JSON.stringify(res.clarify.options), hints: JSON.stringify(res.clarify.hints ?? []) } });
       if (res.topic) setTopicId(res.topic.id);
@@ -69,6 +70,7 @@ export default function Generating() {
       const r = await runTopic(topicId);
       if (!alive) return;
       if (r.code === "trial_expired") return router.replace("/trial-end");
+      if (r.code === "login") return router.replace("/login");
       if (r.code === "week_full") return router.replace({ pathname: "/limit", params: { week: "1" } });
       if (!r.report_id) return setErr(r.error ? t(r.error) : t("리포트를 시작하지 못했어요"));
       started.current = Date.now();

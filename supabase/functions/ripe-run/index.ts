@@ -3,7 +3,7 @@
 //  - 예약 실행은 x-cron-secret 헤더(Vault의 ripe_cron_secret) + {due: true}: 시간이 된 리포트들을 돌린다
 // 흐름: 공용 조사(같은 research_key 는 20시간 안 결과 재사용) → 사람마다 관점 맞춰 쓰기 → 저장
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { applyEdits, FIX_SYSTEM, hasStrayScript, callClaude, countSources, cors, costUsd, isInternal, parseOrRepair, searchDigest, json, extractJson, langName, languageOk, domainOf, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
+import { anonUsedUp, applyEdits, FIX_SYSTEM, hasStrayScript, callClaude, countSources, cors, costUsd, isInternal, parseOrRepair, searchDigest, json, extractJson, langName, languageOk, domainOf, MODELS, nextRun, resolveUser, sql } from "../_shared/shared.ts";
 
 const REUSE_HOURS = 20;
 const SEARCHES = { normal: 7, deep: 15 };
@@ -334,6 +334,7 @@ Deno.serve(async (req) => {
         join ripe.profiles p on p.user_id = t.user_id
         where t.enabled and t.next_run_at <= now() and p.plan in ('trial','basic','plus','pro')
           and (p.plan <> 'trial' or not ripe.free_cap_reached())
+          and not exists (select 1 from auth.users u where u.id = t.user_id and u.is_anonymous)
           and not exists (select 1 from ripe.reports r where r.topic_id = t.id and r.status = 'running' and r.started_at > now() - interval '30 minutes')
         order by t.next_run_at limit 5`;
       const started: string[] = [];
@@ -358,6 +359,7 @@ Deno.serve(async (req) => {
     if (!topic) return json({ error: "리포트를 찾지 못했어요" }, 404);
     const [running] = await sql`select id from ripe.reports where topic_id = ${topicId} and status = 'running' and started_at > now() - interval '30 minutes'`;
     if (running) return json({ report_id: running.id, status: "running" }, 202);
+    if (await anonUsedUp(userId)) return json({ error: "로그인하면 계속 받을 수 있어요", code: "login" });
 
     const reportId = await startReport(topic);
     if (!reportId) return json(WEEK_FULL);
