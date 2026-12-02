@@ -221,7 +221,7 @@ export default function TopicSettings() {
             {waiting.filter((w) => FEEDBACK_LABEL()[w.value]).map((w) => (
               <View key={w.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingRight: 8 }, divider(false)]}>
                 <T v="micro" c={color.text4} style={{ width: 40 }}>{md(w.created_at)}</T>
-                <T v="smallBold" style={{ flex: 1 }}>{FEEDBACK_LABEL()[w.value]}</T>
+                <T v="smallBold" style={{ flex: 1 }}>{t("피드백: {name}", { name: FEEDBACK_LABEL()[w.value] })}</T>
                 <Badge label={t("다음 리포트부터")} />
               </View>
             ))}
