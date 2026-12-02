@@ -44,8 +44,8 @@ export default function Home() {
     setLoading(true);
     try {
       const [tp, r, p, pe] = await Promise.all([listTopics(), listReports(), getProfile(), getPending()]);
-      // 서버가 설정을 이미 저장했으면(첫 리포트 시작 응답을 기다리는 몇 초) 임시 칸은 숨긴다 → 같은 게 두 개로 안 보이게
-      const done = pe && !pe.clarify && tp.some((x) => (x.user_request ?? "").split("\n")[0].trim() === pe.request.trim() && +new Date((x as { created_at?: string }).created_at ?? 0) >= pe.at - 60_000);
+      // 임시 칸은 앱이 정한 id로 서버에 생기면 그 리포트로 바뀐다 (응답을 기다리는 몇 초 동안 두 개로 보이지 않게)
+      const done = !!pe?.id && tp.some((x) => x.id === pe.id);
       if (done) clearPending();
       setTopics(tp); setReports(r); setProfile(p); setPendingRow(done ? null : pe); setOffline(false);
     } catch { setOffline(true); setTopics((x) => x ?? []); }

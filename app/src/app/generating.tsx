@@ -9,7 +9,7 @@ import { Icon } from "../components/Icon";
 import { color, font, radius } from "../theme/tokens";
 import { createTopic, getReport, isAnonymous, runTopic } from "../lib/api";
 import { registerPush } from "../lib/push";
-import { clearPending, setPending } from "../lib/pending";
+import { clearPending, newId, setPending } from "../lib/pending";
 import { t } from "../lib/i18n";
 
 const EXPECT_MS = 80_000; // 첫 조사 평균 시간
@@ -45,8 +45,9 @@ export default function Generating() {
     if (topicId || !params.request) return;
     let alive = true;
     (async () => {
-      setPending({ request: params.request!, at: Date.now() });
-      const res = await createTopic(params.request!, params.answer || undefined);
+      const id = newId();
+      setPending({ id, request: params.request!, at: Date.now() });
+      const res = await createTopic(params.request!, params.answer || undefined, id);
       // 화면을 떠났어도 질문이 필요하면 홈에서 이어서 답할 수 있게 남긴다
       if (res.clarify && !alive) setPending({ request: params.request!, at: Date.now(), clarify: { question: res.clarify.question, options: res.clarify.options, hints: res.clarify.hints ?? [] } });
       else clearPending();
