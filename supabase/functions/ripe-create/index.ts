@@ -67,6 +67,16 @@ Deno.serve(async (req) => {
     const request = String(body.request ?? "").trim().slice(0, 1000);
     const answer = body.clarification_answer ? String(body.clarification_answer).slice(0, 300) : null;
     if (!request) return json({ error: "궁금한 걸 한 줄이라도 적어 주세요" }, 400);
+    // 앱이 미리 정한 리포트 id. 같은 id로 이미 만들었으면(다시 보낸 요청) 새로 만들지 않고 그걸 돌려준다
+    const clientId = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(body.client_id ?? "")) ? String(body.client_id) : null;
+    if (clientId) {
+      const [had] = await sql`select id, title, icon, summary_tags, cron, timezone from ripe.topics where id = ${clientId} and user_id = ${userId}`;
+      if (had) {
+        const [rep] = await sql`select id from ripe.reports where topic_id = ${clientId} order by created_at desc limit 1`;
+        const { timezone, ...topic } = had;
+        return json({ topic, next_run_at: nextRun(had.cron, timezone).toISOString(), report_id: rep?.id ?? null, code: null });
+      }
+    }
 
     const [profile] = await sql`select country, language, timezone, plan from ripe.profiles where user_id = ${userId}`;
     // 요금제: 체험이 끝났으면 못 만든다. 한 주에 받는 리포트 수(체험·플러스 3, 베이직 1, 프로 7)가 다 찼으면 — AI 부르기 전에 막는다
@@ -133,9 +143,9 @@ Deno.serve(async (req) => {
 
     const topic = await sql.begin(async (tx) => {
       const [t] = await tx`
-        insert into ripe.topics (user_id, title, user_request, prompt, cron, timezone, enabled, next_run_at,
+        insert into ripe.topics (id, user_id, title, user_request, prompt, cron, timezone, enabled, next_run_at,
           prompt_source, kind, depth, regions, output_language, research_key, icon, icon_source, summary_tags)
-        values (${userId}, ${String(spec.title).slice(0, 60)}, ${userRequest}, ${spec.prompt}, ${cron}, ${tz}, true, now(),
+        values (${clientId ?? crypto.randomUUID()}, ${userId}, ${String(spec.title).slice(0, 60)}, ${userRequest}, ${spec.prompt}, ${cron}, ${tz}, true, now(),
           'generated', ${spec.kind ?? "trend"}, ${spec.depth ?? "easy"}, ${spec.regions ?? [country]}, ${language},
           ${spec.research_key ?? null}, ${icon}, ${icon ? "ai" : "fallback"}, ${(spec.summary_tags ?? []).slice(0, 4)})
         returning id, title, icon, summary_tags, cron`;
