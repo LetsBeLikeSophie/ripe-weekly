@@ -1,12 +1,13 @@
 // B01 시작 화면
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, T, TextButton } from "../components/ui";
 import { RipeMark } from "../components/RipeMark";
+import { LangPill } from "../components/LangPill";
 import { color, font, space } from "../theme/tokens";
-import { getLang, t } from "../lib/i18n";
+import { t } from "../lib/i18n";
 
 export default function Welcome() {
   const inset = useSafeAreaInsets();
@@ -23,10 +24,7 @@ export default function Welcome() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 }}>
           <T v="label" lines={1} style={{ flexShrink: 1 }}>{t("매주 3분 트렌드 리포트")}</T>
           {/* 로그인 전에도 화면 언어 고르기 */}
-          <Pressable accessibilityRole="button" accessibilityLabel={t("언어")} hitSlop={10} onPress={() => router.push("/language")}
-            style={{ borderWidth: 1, borderColor: color.text2, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <T v="label">{getLang().toUpperCase()}</T>
-          </Pressable>
+          <LangPill height={32} />
         </View>
       </View>
       <Text accessibilityRole="header" style={{ marginTop: 22, paddingHorizontal: space.screenX, fontFamily: font.title, fontSize: 62, lineHeight: 64, letterSpacing: -1, color: color.blue }}>

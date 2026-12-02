@@ -4,12 +4,13 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { BottomNav, Button, Hand, IconButton, MicButton, Screen, Spacer, T, TextButton, Title } from "../components/ui";
 import { Icon } from "../components/Icon";
+import { LangPill } from "../components/LangPill";
 import { color, font, radius } from "../theme/tokens";
 import { listTopics } from "../lib/api";
 import { useVoice } from "../lib/voice";
 import { supabase } from "../lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getLang, LANG_NATIVE, t, useLang } from "../lib/i18n";
+import { t, useLang } from "../lib/i18n";
 
 const DRAFT = "ripe.createDraft"; // 다른 화면에 갔다 와도 적던 글을 그대로
 
@@ -71,11 +72,7 @@ export default function Create() {
         <View style={{ marginTop: 8, marginLeft: -10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           {hasTopics ? <View style={{ height: 44 }} /> : <IconButton name="back" label={t("뒤로")} onPress={() => router.back()} />}
           {/* 리포트 언어: 지금 언어를 보여 주고 누르면 바꾸기 */}
-          <Pressable accessibilityRole="button" accessibilityLabel={t("언어") + ": " + (LANG_NATIVE[getLang()] ?? getLang())} onPress={() => router.push("/language")} hitSlop={6}
-            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: color.white, borderWidth: 1, borderColor: color.blueLine, opacity: pressed ? 0.6 : 1 })}>
-            <Icon name="globe" size={18} stroke={color.blue} />
-            <T v="caption" c={color.blue} style={{ fontFamily: font.bodyBold }}>{LANG_NATIVE[getLang()] ?? getLang()}</T>
-          </Pressable>
+          <LangPill />
         </View>
         <View style={{ gap: 6 }}>
           <Hand lg>{t("편하게 한 줄이면 돼요")}</Hand>
