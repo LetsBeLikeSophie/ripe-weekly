@@ -169,6 +169,10 @@ export async function listFeedback(report_id: string): Promise<{ kind: string; v
 export async function removeFeedback(report_id: string, value: string) {
   await db().from("feedback").delete().eq("report_id", report_id).eq("value", value);
 }
+// 바뀐 내역에서 반영 전 피드백 되돌리기
+export async function removeFeedbackById(id: string) {
+  await db().from("feedback").delete().eq("id", id);
+}
 
 // ---------- 프로필 ----------
 export async function getProfile(): Promise<Profile | null> {

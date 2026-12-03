@@ -8,7 +8,7 @@ import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, Text
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
-import { getProfile, getTopic, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { getProfile, getTopic, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, removeFeedbackById, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { cronDays, nextPlan, planName, weekLimit } from "../../../lib/plans";
 import { getLang, t } from "../../../lib/i18n";
 import { DAYS, daySep, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
@@ -219,10 +219,12 @@ export default function TopicSettings() {
           <View style={{ backgroundColor: color.white, borderRadius: 16, paddingLeft: 16, paddingRight: 8 }}>
             {/* 리포트에서 누른 피드백: 다음 리포트 직전에 반영되고 그때 아래 내역으로 옮겨 간다 */}
             {waiting.filter((w) => FEEDBACK_LABEL()[w.value]).map((w) => (
-              <View key={w.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingRight: 8 }, divider(false)]}>
+              <View key={w.id} style={[{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52 }, divider(false)]}>
                 <T v="micro" c={color.text4} style={{ width: 40 }}>{md(w.created_at)}</T>
                 <T v="smallBold" style={{ flex: 1 }}>{t("피드백: {name}", { name: FEEDBACK_LABEL()[w.value] })}</T>
                 <Badge label={t("다음 리포트부터")} />
+                <IconButton name="undo" label={t("{name} 되돌리기", { name: FEEDBACK_LABEL()[w.value] })} iconColor={color.blue}
+                  onPress={async () => { await removeFeedbackById(w.id); load(); }} />
               </View>
             ))}
             {log.map((l, i) => (
