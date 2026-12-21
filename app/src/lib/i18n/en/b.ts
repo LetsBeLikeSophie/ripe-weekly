@@ -123,6 +123,7 @@ export default {
   "말로 고치기 · 예: 음료는 빼 줘": "Edit in words · e.g. Leave out drinks",
   "고치기": "Edit",
   "말로 고치기 (음성)": "Edit in words (voice)",
+  "매주 받기를 시작하면 반영할게요": "We'll apply this once you start weekly reports",
   "로그인": "Log in",
   "그만 듣기": "Stop listening",
   "바뀐 내역": "Change history",
