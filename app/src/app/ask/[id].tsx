@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { B, Hand, IconButton, MicButton, T } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { color, font, radius } from "../../theme/tokens";
-import { ask, askRemaining, AskMessage, getReport, listAsk, Report } from "../../lib/api";
+import { ask, askRemaining, AskMessage, getReport, getTopic, listAsk, Report } from "../../lib/api";
 import { useVoice } from "../../lib/voice";
 import { monthDay } from "../../lib/format";
 import { planName, PLANS } from "../../lib/plans";
@@ -88,6 +88,7 @@ export default function Ask() {
   const scroll = useRef<ScrollViewInstance>(null);
   // 입력칸 높이: 한 줄이면 버튼과 같은 48, 길어지면 120까지 늘어난다
   const [inputH, setInputH] = useState(48);
+  const [topicTitle, setTopicTitle] = useState<string | null>(null);
   // 웹(아이폰 사파리): 키보드가 뜨면 보이는 높이에 맞춰 화면을 줄여 위쪽 제목이 밀려 올라가지 않게 한다
   const [vh, setVh] = useState<number | null>(null);
   useEffect(() => {
@@ -98,8 +99,9 @@ export default function Ask() {
     return () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); };
   }, []);
 
-  useEffect(() => { getReport(id).then(setR); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
-  const subject = r?.payload?.items[0]?.name ?? r?.title ?? "";
+  useEffect(() => { getReport(id).then((x) => { setR(x); if (x?.topic_id) getTopic(x.topic_id).then((tp) => setTopicTitle(tp?.title ?? null)).catch(() => {}); }); listAsk(id).then(setMsgs); askRemaining().then(setLeft); }, [id]);
+  // 제목은 주제 이름 (첫 항목 이름이 아니라)
+  const subject = topicTitle ?? r?.title ?? "";
   const out = left != null && left.remaining <= 0;
   const up = left == null ? null : left.limit < PLANS.plus.ask ? "plus" : left.limit < PLANS.pro.ask ? "pro" : null; // 다음 요금제
 

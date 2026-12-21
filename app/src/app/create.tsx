@@ -39,6 +39,7 @@ export default function Create() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hasTopics, setHasTopics] = useState(false);
+  const [anon, setAnon] = useState(false);
   // 예시·주제를 누르면 입력칸에 넣고 맨 위로 올려서 들어간 걸 바로 보이게
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const pick = (v: string) => { setText(v); scroller.current?.scrollTo({ y: 0, animated: true }); };
@@ -49,13 +50,19 @@ export default function Create() {
   useEffect(() => { if (loaded) AsyncStorage.setItem(DRAFT, text).catch(() => {}); }, [text, loaded]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) listTopics().then((ts) => setHasTopics(ts.length > 0)).catch(() => {}); });
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+      setAnon(!!data.session.user.is_anonymous);
+      listTopics().then((ts) => setHasTopics(ts.length > 0)).catch(() => {});
+    });
   }, []);
 
   // 누르면 바로 '만드는 중' 화면으로 간다 (설정 만들기·질문 하나는 그 화면에서)
   const submit = () => {
     if (!text.trim()) return;
     setErr(null);
+    // 가입 없이는 1개까지: 두 번째는 만드는 화면으로 가기 전에 로그인부터 (적던 글은 남겨 둔다)
+    if (anon && hasTopics) return router.push({ pathname: "/login", params: { more: "1" } });
     AsyncStorage.removeItem(DRAFT).catch(() => {});
     router.push({ pathname: "/generating", params: { request: text.trim(), first: hasTopics ? "0" : "1" } });
   };
