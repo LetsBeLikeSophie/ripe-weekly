@@ -500,5 +500,7 @@
   "상품 정보를 불러오지 못했어요": "Impossibile caricare le info del prodotto",
   "리포트를 더 만들어 볼까요?": "Creare altri report?",
   "로그인하면 리포트를 더 만들고, 매주 받아 볼 수 있어요.": "Accedi per creare più report e riceverli ogni settimana.",
-  "로그인하면 매주 받아요": "Accedi per riceverlo ogni settimana"
+  "로그인하면 매주 받아요": "Accedi per riceverlo ogni settimana",
+  "로그인": "Accedi",
+  "그만 듣기": "Smetti di ascoltare"
 }

@@ -7,6 +7,7 @@ import * as Clipboard from "expo-clipboard";
 import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, TextButton } from "../../../components/ui";
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
+import { useVoice } from "../../../lib/voice";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
 import { getProfile, getTopic, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, removeFeedbackById, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { cronDays, nextPlan, planName, weekLimit } from "../../../lib/plans";
@@ -32,6 +33,7 @@ export default function TopicSettings() {
   const [promptOpen, setPromptOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fix, setFix] = useState("");
+  const voice = useVoice(setFix);
   const [look, setLook] = useState(false); // 아이콘·색 고르기 펼침
   const [name, setName] = useState<string | null>(null); // 이름 고치는 중
 
@@ -208,9 +210,12 @@ export default function TopicSettings() {
           <TextInput accessibilityLabel={t("말로 고치기")} value={fix} onChangeText={setFix} placeholder={t("말로 고치기 · 예: 음료는 빼 줘")} placeholderTextColor={color.text4}
             returnKeyType="send" onSubmitEditing={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
             style={{ flex: 1, minWidth: 0, height: 52, borderWidth: 2, borderColor: color.blue, borderRadius: radius.input, paddingHorizontal: 14, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
-          <Pressable accessibilityRole="button" accessibilityLabel={fix.trim() ? t("고치기") : t("말로 고치기 (음성)")} onPress={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
-            style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={fix.trim() ? "send" : "mic"} size={22} stroke={color.white} />
+          {/* 글이 있으면 보내기. 비었으면 말로 입력 (웹 음성 인식). 음성이 안 되는 곳(앱)은 빈 칸일 때 흐린 보내기 */}
+          <Pressable accessibilityRole="button" accessibilityLabel={fix.trim() ? t("고치기") : voice.listening ? t("그만 듣기") : t("말로 고치기 (음성)")}
+            accessibilityState={{ disabled: !fix.trim() && !voice.supported }}
+            onPress={() => fix.trim() && !voice.listening ? router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } }) : voice.supported ? voice.toggle(fix) : undefined}
+            style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: voice.listening ? color.blueDark : color.blue, opacity: !fix.trim() && !voice.supported ? 0.4 : 1, alignItems: "center", justifyContent: "center" }}>
+            <Icon name={fix.trim() && !voice.listening ? "send" : voice.supported ? "mic" : "send"} size={22} stroke={color.white} />
           </Pressable>
         </View>
 
