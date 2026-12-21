@@ -497,5 +497,8 @@
   "RIPE_ANTHROPIC_API_KEY 가 설정되지 않았어요": "Server ist nicht konfiguriert. Bitte versuch es später erneut",
   "결제는 안드로이드 앱에서 할 수 있어요": "Bezahlen ist in der Android-App möglich",
   "결제를 확인하지 못했어요. 잠시 뒤 구매 복원을 눌러 주세요": "Zahlung konnte nicht bestätigt werden. Tippe gleich auf Käufe wiederherstellen",
-  "상품 정보를 불러오지 못했어요": "Produktinfos konnten nicht geladen werden"
+  "상품 정보를 불러오지 못했어요": "Produktinfos konnten nicht geladen werden",
+  "리포트를 더 만들어 볼까요?": "Mehr Berichte erstellen?",
+  "로그인하면 리포트를 더 만들고, 매주 받아 볼 수 있어요.": "Melde dich an, um mehr Berichte zu erstellen und sie jede Woche zu erhalten.",
+  "로그인하면 매주 받아요": "Melde dich an, um ihn wöchentlich zu erhalten"
 }

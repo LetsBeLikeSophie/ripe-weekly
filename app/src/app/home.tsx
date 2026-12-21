@@ -8,7 +8,7 @@ import { Dot, Icon } from "../components/Icon";
 import { SwipeRow } from "../components/SwipeRow";
 import { RipeMarkSolid } from "../components/RipeMark";
 import { color, font, radius, space } from "../theme/tokens";
-import { getProfile, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
+import { getProfile, isAnonymous, listReports, listTopics, Profile, Report, Topic } from "../lib/api";
 import { monthDay, scheduleLabel } from "../lib/format";
 import { supabase } from "../lib/supabase";
 import { clearPending, getPending, Pending } from "../lib/pending";
@@ -27,6 +27,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [initial, setInitial] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [anon, setAnon] = useState(false); // 가입 없이 쓰는 중: 매주 받기·체험은 로그인해야 시작
   const [pending, setPendingRow] = useState<Pending | null>(null); // 만들기를 막 눌러 아직 서버에 안 생긴 것
 
   // 프로필 동그라미: 카카오·구글 프로필 사진 → 없으면 이름 첫 글자 → 없으면 Ripe 마크
@@ -43,11 +44,11 @@ export default function Home() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [tp, r, p, pe] = await Promise.all([listTopics(), listReports(), getProfile(), getPending()]);
+      const [tp, r, p, pe, an] = await Promise.all([listTopics(), listReports(), getProfile(), getPending(), isAnonymous()]);
       // 임시 칸은 앱이 정한 id로 서버에 생기면 그 리포트로 바뀐다 (응답을 기다리는 몇 초 동안 두 개로 보이지 않게)
       const done = !!pe?.id && tp.some((x) => x.id === pe.id);
       if (done) clearPending();
-      setTopics(tp); setReports(r); setProfile(p); setPendingRow(done ? null : pe); setOffline(false);
+      setTopics(tp); setReports(r); setProfile(p); setAnon(an); setPendingRow(done ? null : pe); setOffline(false);
     } catch { setOffline(true); setTopics((x) => x ?? []); }
     setLoading(false);
   }, []);
@@ -64,7 +65,7 @@ export default function Home() {
 
   const unread = reports.filter((r) => r.status === "succeeded" && !r.is_read);
   const latest = (tid: string) => reports.find((r) => r.topic_id === tid);
-  const trialDays = profile?.plan === "trial" && profile.trial_ends_at ? Math.max(0, Math.ceil((+new Date(profile.trial_ends_at) - Date.now()) / 86400000)) : null;
+  const trialDays = !anon && profile?.plan === "trial" && profile.trial_ends_at ? Math.max(0, Math.ceil((+new Date(profile.trial_ends_at) - Date.now()) / 86400000)) : null;
   const expired = profile?.plan === "expired";
   // 체험 마지막 날: 앱을 열 때 한 번 알려 준다
   useEffect(() => { if (trialDays != null && trialDays <= 1 && !trialSoonShown) { trialSoonShown = true; router.push("/trial-soon"); } }, [trialDays]);
@@ -201,7 +202,7 @@ export default function Home() {
                               <T v="captionBold" c={color.blue}>{t("만드는 중 {pct}%", { pct })}</T>
                             </View>
                           ) : (
-                            <T v="caption" c={tp.enabled ? color.text3 : "#9A9A9A"}>{tp.enabled ? `${scheduleLabel(tp.cron).split(" · ")[0]} · ${t("다음은 {date}", { date: monthDay(tp.next_run_at) })}` : t("쉬는 중")}</T>
+                            <T v="caption" c={tp.enabled ? color.text3 : "#9A9A9A"}>{anon ? t("로그인하면 매주 받아요") : tp.enabled ? `${scheduleLabel(tp.cron).split(" · ")[0]} · ${t("다음은 {date}", { date: monthDay(tp.next_run_at) })}` : t("쉬는 중")}</T>
                           )}
                         </View>
                         <Pressable accessibilityRole="link" accessibilityLabel={t("{title} 설정", { title: tp.title })} hitSlop={6}

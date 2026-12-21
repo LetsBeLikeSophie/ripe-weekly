@@ -1,7 +1,7 @@
 // B05 로그인 시트: 필수 동의(만 14세 이상 포함) 후 카카오·구글
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Sheet } from "../components/Sheet";
 import { B, Badge, CheckBox, SocialButton, T, Title } from "../components/ui";
 import { color } from "../theme/tokens";
@@ -9,8 +9,10 @@ import { loginWith } from "../lib/auth";
 import { t } from "../lib/i18n";
 
 export default function Login() {
+  // more=1: 가입 없이 1개를 다 쓰고 두 번째를 만들려고 할 때
+  const { more: moreReports } = useLocalSearchParams<{ more?: string }>();
   const [req, setReq] = useState(false);
-  const [improve, setImprove] = useState(true);
+  const [improve, setImprove] = useState(false); // 선택 동의는 직접 체크해야 한다
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState<"kakao" | "google" | null>(null);
 
@@ -29,8 +31,13 @@ export default function Login() {
   return (
     <Sheet variant="prompt" gap={16}>
       <View style={{ gap: 6 }}>
-        <Title size="sheetTitle" color={color.ink}>{t("매주 받아 볼까요?")}</Title>
-        <T v="small" c={color.text3} style={{ lineHeight: 22 }}>{t("로그인하면 ")}<B c={color.ink}>{t("매주 화요일 아침 8시")}</B>{t("에 보내 드려요.")}{"\n"}{t("요일이나 받는 곳은 나중에 설정에서 바꿀 수 있어요.")}</T>
+        {moreReports ? (<>
+          <Title size="sheetTitle" color={color.ink}>{t("리포트를 더 만들어 볼까요?")}</Title>
+          <T v="small" c={color.text3} style={{ lineHeight: 22 }}>{t("로그인하면 리포트를 더 만들고, 매주 받아 볼 수 있어요.")}</T>
+        </>) : (<>
+          <Title size="sheetTitle" color={color.ink}>{t("매주 받아 볼까요?")}</Title>
+          <T v="small" c={color.text3} style={{ lineHeight: 22 }}>{t("로그인하면 ")}<B c={color.ink}>{t("매주 화요일 아침 8시")}</B>{t("에 보내 드려요.")}{"\n"}{t("요일이나 받는 곳은 나중에 설정에서 바꿀 수 있어요.")}</T>
+        </>)}
         <Badge size="md" label={t("AI가 만드는 리포트예요")} style={{ alignSelf: "flex-start" }} />
       </View>
 
