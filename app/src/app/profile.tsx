@@ -16,7 +16,8 @@ import { t } from "../lib/i18n";
 const LANG: Record<string, string> = { ko: "\uD55C\uAD6D\uC5B4", en: "English", ja: "日本語", zh: "简体中文", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", it: "Italiano", vi: "Tiếng Việt", th: "ไทย", id: "Bahasa Indonesia" };
 const planLabel = (k?: string | null) => k === "expired" ? t("체험 끝남") : PAID.includes(k as PaidPlan) ? `${planName(k as PaidPlan)} · ${t("월 {price}", { price: won(PLANS[k as PaidPlan].month) })}` : "";
 // 글자는 화면 언어가 바뀔 수 있어 그릴 때 만든다
-const channels = () => [{ id: "app", name: t("앱 알림") }, { id: "kakao", name: t("카카오톡") }, { id: "email", name: t("이메일") }] as const;
+// 카카오톡·메일은 서버에서 보내는 기능이 생기면 다시 넣는다 (지금은 앱 알림만 실제로 간다)
+const channels = (): { id: "app" | "kakao" | "email"; name: string }[] => [{ id: "app", name: t("앱 알림") }];
 const options = () => [
   { id: "personalize_from_activity", title: t("읽은 기록으로 맞추기"), off: t("피드백으로만 맞춰요") },
   { id: "remember_context", title: t("내 상황 기억하기"), off: t("새 리포트마다 다시 물어봐요") },
@@ -128,9 +129,16 @@ export default function ProfileScreen() {
           { label: t("약관·개인정보 처리방침"), onPress: () => router.push("/terms") },
         ]} />
         <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4 }}>
-          <Pressable accessibilityRole="button" onPress={async () => { await signOut(); router.dismissAll(); router.replace("/welcome"); }} style={{ minHeight: 44, justifyContent: "center" }}>
-            <T v="small" c={color.text3}>{t("로그아웃")}</T>
-          </Pressable>
+          {/* 로그인 전 계정은 로그아웃하면 만든 리포트를 다시 찾을 수 없다 → 로그아웃 대신 로그인 */}
+          {who.provider ? (
+            <Pressable accessibilityRole="button" onPress={async () => { await signOut(); router.dismissAll(); router.replace("/welcome"); }} style={{ minHeight: 44, justifyContent: "center" }}>
+              <T v="small" c={color.text3}>{t("로그아웃")}</T>
+            </Pressable>
+          ) : (
+            <Pressable accessibilityRole="link" onPress={() => router.push("/login")} style={{ minHeight: 44, justifyContent: "center" }}>
+              <T v="smallBold" c={color.blue}>{t("로그인")}</T>
+            </Pressable>
+          )}
           <Pressable accessibilityRole="link" onPress={() => router.push("/withdraw")} style={{ minHeight: 44, justifyContent: "center" }}>
             <T v="small" c={color.red}>{t("탈퇴하기")}</T>
           </Pressable>

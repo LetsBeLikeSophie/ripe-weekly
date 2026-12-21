@@ -7,8 +7,9 @@ import * as Clipboard from "expo-clipboard";
 import { Badge, ChoiceCard, divider, IconButton, IconTile, SectionLabel, T, TextButton } from "../../../components/ui";
 import { Icon, IconName, TOPIC_ICONS } from "../../../components/Icon";
 import { Switch } from "../../../components/Switch";
+import { useVoice } from "../../../lib/voice";
 import { color, font, iconTint, radius } from "../../../theme/tokens";
-import { getProfile, getTopic, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, removeFeedbackById, revertPrompt, Topic, updateTopic } from "../../../lib/api";
+import { getProfile, getTopic, isAnonymous, listPromptVersions, listTopics, listWaitingFeedback, PromptVersion, removeFeedbackById, revertPrompt, Topic, updateTopic } from "../../../lib/api";
 import { cronDays, nextPlan, planName, weekLimit } from "../../../lib/plans";
 import { getLang, t } from "../../../lib/i18n";
 import { DAYS, daySep, hourLabel, makeCron, md, parseCron } from "../../../lib/format";
@@ -23,6 +24,9 @@ const FEEDBACK_LABEL = (): Record<string, string> => ({
   not_me: t("나랑 안 맞아요"), names_original: t("원어도 같이 보기"), "suggest:wide": t("범위 넓히기"), "suggest:abroad": t("해외 먼저 보기"),
 });
 
+// 읽는 시간 태그: 리포트는 늘 3분으로 보여 주므로 AI가 붙인 다른 분량 태그(5분 읽기 등)는 숨긴다
+const READ_TAG = /\d+\s*(분|min|分|phút|นาที|menit)/i;
+
 export default function TopicSettings() {
   const { id, swap, request, answer } = useLocalSearchParams<{ id: string; swap?: string; request?: string; answer?: string }>();
   const [tp, setTp] = useState<Topic | null>(null);
@@ -32,14 +36,17 @@ export default function TopicSettings() {
   const [promptOpen, setPromptOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [fix, setFix] = useState("");
+  const voice = useVoice(setFix);
   const [look, setLook] = useState(false); // 아이콘·색 고르기 펼침
   const [name, setName] = useState<string | null>(null); // 이름 고치는 중
+  const [anon, setAnon] = useState(false); // 로그인 전: 매주 받지 않으므로 켜기·받는 날 대신 로그인 안내
 
   // 한 주에 받는 리포트 수 (요금제 한도) 안에서 나눠 쓴다: 다른 켜 둔 리포트가 쓰는 만큼 빼고 남은 게 이 리포트 몫 (서버도 같게 막는다)
   const [limit, setLimit] = useState(1);
   const [plan, setPlan] = useState<string | null>(null);
   const [others, setOthers] = useState(0);
   const load = useCallback(() => {
+    isAnonymous().then(setAnon).catch(() => {});
     getTopic(id).then(setTp); listPromptVersions(id).then(setLog); listWaitingFeedback(id).then(setWaiting).catch(() => {});
     getProfile().then((p) => { setPlan(p?.plan ?? null); setLimit(weekLimit(p?.plan)); });
     listTopics().then((all) => setOthers(all.filter((x) => x.enabled && x.id !== id).reduce((s, x) => s + cronDays(x.cron), 0)));
@@ -76,7 +83,7 @@ export default function TopicSettings() {
             </Pressable>
           )}
           {/* 켜 둔 리포트 수가 요금제 상한이면 서버가 막는다 → 상한 안내로 */}
-          <Switch on={tp.enabled} onChange={(v) => save({ enabled: v }).catch(() => { load(); router.push("/limit"); })} label={t("{title} 리포트 켜기", { title: tp.title })} />
+          {anon ? null : <Switch on={tp.enabled} onChange={(v) => save({ enabled: v }).catch(() => { load(); router.push("/limit"); })} label={t("{title} 리포트 켜기", { title: tp.title })} />}
         </View>
 
         {/* 상한 안내에서 "기존 리포트 바꾸기"로 왔을 때: 토글을 가리키는 말풍선 */}
@@ -123,7 +130,16 @@ export default function TopicSettings() {
           </View>
         ) : null}
 
-        <View style={{ backgroundColor: color.white, borderRadius: 16 }}>
+        {anon ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push("/login")}
+            style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 56, paddingHorizontal: 16, backgroundColor: color.white, borderRadius: 16, gap: 8 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
+              <Icon name="clock" size={18} stroke={color.blue} />
+              <T v="bodyBold">{t("로그인하면 매주 받아요")}</T>
+            </View>
+            <T v="smallBold" c={color.blue}>{t("로그인")}</T>
+          </Pressable>
+        ) : <View style={{ backgroundColor: color.white, borderRadius: 16 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: whenOpen }} onPress={() => setWhenOpen(!whenOpen)}
             style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 56, paddingHorizontal: 16 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
@@ -175,7 +191,7 @@ export default function TopicSettings() {
               </View>
             </View>
           ) : null}
-        </View>
+        </View>}
 
         <View style={{ backgroundColor: color.muted, borderRadius: 16, paddingTop: 12, paddingRight: 10, paddingBottom: 14, paddingLeft: 16, gap: 10 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -193,7 +209,7 @@ export default function TopicSettings() {
             </View>
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingRight: 6 }}>
-            {tp.summary_tags.map((g) => (
+            {tp.summary_tags.filter((g) => !READ_TAG.test(g)).map((g) => (
               <View key={g} style={{ backgroundColor: color.white, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 }}><T v="captionBold">{g}</T></View>
             ))}
           </View>
@@ -208,9 +224,12 @@ export default function TopicSettings() {
           <TextInput accessibilityLabel={t("말로 고치기")} value={fix} onChangeText={setFix} placeholder={t("말로 고치기 · 예: 음료는 빼 줘")} placeholderTextColor={color.text4}
             returnKeyType="send" onSubmitEditing={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
             style={{ flex: 1, minWidth: 0, height: 52, borderWidth: 2, borderColor: color.blue, borderRadius: radius.input, paddingHorizontal: 14, fontFamily: font.body, fontSize: 15, color: color.ink, backgroundColor: color.white }} />
-          <Pressable accessibilityRole="button" accessibilityLabel={fix.trim() ? t("고치기") : t("말로 고치기 (음성)")} onPress={() => fix.trim() && router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } })}
-            style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: color.blue, alignItems: "center", justifyContent: "center" }}>
-            <Icon name={fix.trim() ? "send" : "mic"} size={22} stroke={color.white} />
+          {/* 글이 있으면 보내기. 비었으면 말로 입력 (웹 음성 인식). 음성이 안 되는 곳(앱)은 빈 칸일 때 흐린 보내기 */}
+          <Pressable accessibilityRole="button" accessibilityLabel={fix.trim() ? t("고치기") : voice.listening ? t("그만 듣기") : t("말로 고치기 (음성)")}
+            accessibilityState={{ disabled: !fix.trim() && !voice.supported }}
+            onPress={() => fix.trim() && !voice.listening ? router.push({ pathname: "/fix-preview", params: { id, text: fix.trim() } }) : voice.supported ? voice.toggle(fix) : undefined}
+            style={{ width: 52, height: 52, borderRadius: radius.input, backgroundColor: voice.listening ? color.blueDark : color.blue, opacity: !fix.trim() && !voice.supported ? 0.4 : 1, alignItems: "center", justifyContent: "center" }}>
+            <Icon name={fix.trim() && !voice.listening ? "send" : voice.supported ? "mic" : "send"} size={22} stroke={color.white} />
           </Pressable>
         </View>
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { B, Button, Card, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, TextButton, Title, WeekBars } from "../../components/ui";
+import { B, Button, Card, CheckBox, ChoiceCard, Chip, Hand, IconButton, STAGE_LABEL, StageTag, StatusLine, T, TextButton, Title, WeekBars } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { byStage, TrendCurve } from "../../components/TrendCurve";
 import { color, font, radius, space } from "../../theme/tokens";
@@ -15,8 +15,17 @@ import { t } from "../../lib/i18n";
 const CHIPS = () => [
   ["good", t("딱 좋아요")], ["too_long", t("너무 길어요")], ["too_hard", t("너무 어려워요")],
   ["deeper", t("더 깊게 보고 싶어요")], ["known", t("이미 아는 거예요")], ["not_me", t("나랑 안 맞아요")],
-  ["names_original", t("원어도 같이 보기")],
 ] as const;
+
+// 출처 제목 다듬기: "기사 제목 < 유통 < 경제 < 기사본문 - 남도일보" → "기사 제목 · 남도일보"
+function cleanTitle(raw: string) {
+  let s = (raw ?? "").trim();
+  let site = "";
+  const m = s.match(/\s[-|–—]\s([^-|–—<]{1,24})$/);
+  if (m) { site = m[1].trim(); s = s.slice(0, m.index).trim(); }
+  s = s.split(" < ")[0].trim();
+  return site && site !== s ? `${s} · ${site}` : s;
+}
 const SUGGEST = () => [
   ["new", t("새로 찾은 것 받아 보기"), t("요즘 새로 늘고 있는 얘기를 새 리포트로 받아 볼까요?"), t("새로 찾은 것을 새 리포트로 만들게요")],
   ["wide", t("범위 넓히기"), t("지금 주제 옆 분야까지 같이 봐요"), t("다음 리포트부터 범위를 넓혀 볼게요")],
@@ -35,6 +44,7 @@ export default function ReportScreen() {
   const [anon, setAnon] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [past, setPast] = useState<Report[]>([]);
+  const [srcOpen, setSrcOpen] = useState<Record<string, boolean>>({}); // 출처 여러 곳 펼침
 
   useEffect(() => {
     (async () => {
@@ -202,9 +212,23 @@ export default function ReportScreen() {
                       {it.term ? <T v="caption"><B>{it.term.word}</B> = {it.term.meaning}</T> : null}
                     </View>
                   ) : null}
-                  {it.link ? (
-                    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(it.link!)}>
-                      <T v="micro" c={color.text4}>{t("출처 {n}곳", { n: it.sources.length })} · {it.sources[0]?.title ?? ""} <B c={color.blue}>{t("보기 →")}</B></T>
+                  {/* 출처: 한 곳이면 바로 열기, 여러 곳이면 눌러서 전부 펼치기 */}
+                  {it.sources.length > 1 ? (
+                    <View style={{ gap: 6 }}>
+                      <Pressable accessibilityRole="button" accessibilityState={{ expanded: !!srcOpen[it.name] }} onPress={() => setSrcOpen({ ...srcOpen, [it.name]: !srcOpen[it.name] })}
+                        style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 }}>
+                        <T v="microBold" c={color.blue}>{t("출처 {n}곳", { n: it.sources.length })}</T>
+                        <View style={{ transform: [{ rotate: srcOpen[it.name] ? "180deg" : "0deg" }] }}><Icon name="chevronDown" size={14} stroke={color.blue} width={2.4} /></View>
+                      </Pressable>
+                      {srcOpen[it.name] ? it.sources.map((sr, k) => (
+                        <Pressable key={`${sr.url}${k}`} accessibilityRole="link" onPress={() => sr.url && Linking.openURL(sr.url)}>
+                          <T v="micro" c={color.text3} lines={2}>{cleanTitle(sr.title)} <B c={color.blue}>{t("보기 →")}</B></T>
+                        </Pressable>
+                      )) : null}
+                    </View>
+                  ) : it.link || it.sources[0]?.url ? (
+                    <Pressable accessibilityRole="link" onPress={() => Linking.openURL((it.link || it.sources[0]?.url)!)}>
+                      <T v="micro" c={color.text4} lines={2}>{t("출처 {n}곳", { n: Math.max(1, it.sources.length) })} · {cleanTitle(it.sources[0]?.title ?? "")} <B c={color.blue}>{t("보기 →")}</B></T>
                     </Pressable>
                   ) : null}
                 </View>
@@ -228,7 +252,12 @@ export default function ReportScreen() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {CHIPS().map(([k, label]) => <Chip key={k} label={label} on={!!chips[k]} onPress={() => feedback(k)} />)}
           </View>
-          {Object.values(chips).some(Boolean) ? <StatusLine text={t("다음 리포트부터 반영할게요")} /> : null}
+          {/* 로그인 전엔 다음 리포트가 없으니 매주 받기를 시작하면 반영된다고 말한다 */}
+          {CHIPS().some(([k]) => chips[k]) ? <StatusLine text={anon ? t("매주 받기를 시작하면 반영할게요") : t("다음 리포트부터 반영할게요")} /> : null}
+          {/* 보기 설정: 용어를 원어도 같이 (피드백 칩과 따로) */}
+          <CheckBox on={!!chips.names_original} onPress={() => feedback("names_original")} box={{ size: 20, round: 5, mark: 13 }} minHeight={40}>
+            <T v="caption" c={color.text2} style={{ flex: 1 }}>{t("원어도 같이 보기")}</T>
+          </CheckBox>
         </View>
 
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/ask/[id]", params: { id } })}
@@ -270,14 +299,14 @@ function ReadVolume({ rep }: { rep: Report }) {
       <T>{t("이번에 ")}<B c={color.blue}>{t("글 {n}개", { n: rep.docs_read ?? 0 })}</B>, <B c={color.blue}>{t("출처 {n}곳", { n: rep.sources_count ?? 0 })}</B>{t("을 읽었어요")}</T>
       {total > 0 ? (
         <>
-          <View accessibilityLabel={parts.map((x) => `${x.label} ${x.n}`).join(", ")} style={{ flexDirection: "row", height: 14, borderRadius: radius.pill, overflow: "hidden", gap: 2 }}>
+          <View accessibilityLabel={parts.map((x) => `${x.label} ${Math.round((x.n / total) * 100)}%`).join(", ")} style={{ flexDirection: "row", height: 14, borderRadius: radius.pill, overflow: "hidden", gap: 2 }}>
             {parts.map((x) => <View key={x.label} style={{ flex: x.n, backgroundColor: x.c }} />)}
           </View>
           <View style={{ flexDirection: "row", gap: 14 }}>
             {parts.map((x) => (
               <View key={x.label} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: x.c }} />
-                <T v="micro" c="#444444">{x.label} {x.n}</T>
+                <T v="micro" c="#444444">{x.label}</T>
               </View>
             ))}
           </View>

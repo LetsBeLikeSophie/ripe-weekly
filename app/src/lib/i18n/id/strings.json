@@ -500,5 +500,8 @@
   "상품 정보를 불러오지 못했어요": "Tidak bisa memuat info produk",
   "리포트를 더 만들어 볼까요?": "Buat laporan lagi?",
   "로그인하면 리포트를 더 만들고, 매주 받아 볼 수 있어요.": "Masuk untuk membuat lebih banyak laporan dan menerimanya tiap minggu.",
-  "로그인하면 매주 받아요": "Masuk untuk menerimanya tiap minggu"
+  "로그인하면 매주 받아요": "Masuk untuk menerimanya tiap minggu",
+  "로그인": "Masuk",
+  "그만 듣기": "Berhenti mendengarkan",
+  "매주 받기를 시작하면 반영할게요": "Akan diterapkan setelah kamu mulai menerima tiap minggu"
 }

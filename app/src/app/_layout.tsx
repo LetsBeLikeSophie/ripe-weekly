@@ -23,10 +23,20 @@ const edgeBack = PanResponder.create({
   onPanResponderRelease: (_, g) => { if ((g.dx > 70 || g.vx > 0.6) && router.canGoBack()) router.back(); },
 });
 
+// 웹: 한국어는 줄이 바뀔 때 낱말 가운데서 끊지 않는다 (상품 / 이 → 상품이). 너무 긴 낱말만 넘칠 때 끊는다.
+// 띄어쓰기가 없는 일본어·중국어·태국어엔 쓰면 안 되어서 화면 언어가 한국어일 때만 켠다
+if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("ko-break")) {
+  const st = document.createElement("style");
+  st.id = "ko-break";
+  st.textContent = 'html[lang="ko"] div, html[lang="ko"] textarea, html[lang="ko"] input { word-break: keep-all; overflow-wrap: break-word; }';
+  document.head.appendChild(st);
+}
+
 export default function RootLayout() {
   const [loaded] = useFonts(FONTS);
   const lang = useLang(); // 화면 언어가 바뀌면 화면들을 다시 그린다
   useEffect(() => { loadLang(); }, []);
+  useEffect(() => { if (Platform.OS === "web" && typeof document !== "undefined") document.documentElement.lang = lang; }, [lang]);
   useEffect(() => { if (loaded) SplashScreen.hideAsync(); }, [loaded]);
   if (!loaded) return null;
   return (

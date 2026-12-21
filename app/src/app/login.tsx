@@ -41,11 +41,6 @@ export default function Login() {
         <Badge size="md" label={t("AI가 만드는 리포트예요")} style={{ alignSelf: "flex-start" }} />
       </View>
 
-      <View style={{ gap: 8 }}>
-        <SocialButton kind="kakao" label={t("카카오로 시작")} disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} />
-        <SocialButton kind="google" label={t("Google로 시작")} disabled={!req} loading={busy === "google"} onPress={() => go("google")} />
-      </View>
-
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
           <CheckBox on={req} onPress={() => setReq(!req)} box={{ size: 22, round: 5, mark: 22 * 0.65 }} minHeight={44} style={{ flex: 1 }}>
@@ -69,6 +64,12 @@ export default function Login() {
         <CheckBox on={improve} onPress={() => setImprove(!improve)} box={{ size: 20, round: 5, mark: 20 * 0.65 }} minHeight={40}>
           <T v="caption" c={color.text2} style={{ flex: 1 }}>{t("(선택) 읽은 기록으로 내 리포트를 더 정확하게 · 광고엔 안 써요")}</T>
         </CheckBox>
+      </View>
+
+      {/* 동의를 먼저 보이게: 체크하면 바로 아래 버튼이 켜진다 */}
+      <View style={{ gap: 8 }}>
+        <SocialButton kind="kakao" label={t("카카오로 시작")} disabled={!req} loading={busy === "kakao"} onPress={() => go("kakao")} />
+        <SocialButton kind="google" label={t("Google로 시작")} disabled={!req} loading={busy === "google"} onPress={() => go("google")} />
       </View>
     </Sheet>
   );

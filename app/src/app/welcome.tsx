@@ -37,13 +37,12 @@ export default function Welcome() {
       </View>
       <View style={{ position: "absolute", right: 24, top: inset.top + 256 }}><RipeMark size={84} /></View>
 
-      {/* 대표 사진 자리: 사진이 정해지면 Image 로 바꾼다 */}
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band + inset.bottom, backgroundColor: "#C9935C" }} />
-      <Text style={{ position: "absolute", left: 24, bottom: logoBottom + inset.bottom, fontFamily: font.logo, fontSize: 48, lineHeight: 52, color: color.white, transform: [{ rotate: "-6deg" }] }}>Ripe Weekly</Text>
+      {/* 대표 사진 자리: 사진이 정해지면 여기에 Image(높이 band + inset.bottom)를 넣고 로고·버튼 글자를 흰색·#2A1608로 돌린다. 그전엔 빈 칸 대신 바탕만 */}
+      <Text style={{ position: "absolute", left: 24, bottom: logoBottom + inset.bottom, fontFamily: font.logo, fontSize: 48, lineHeight: 52, color: color.blue, transform: [{ rotate: "-6deg" }] }}>Ripe Weekly</Text>
 
       <View style={{ position: "absolute", left: space.screenX, right: space.screenX, bottom: inset.bottom + 20, gap: 6 }}>
         <View style={{ flexDirection: "row" }}><Button label={t("로그인 없이 바로 써 보기")} onPress={() => router.push("/create")} /></View>
-        <TextButton label={t("이미 계정이 있어요")} c="#2A1608" onPress={() => router.push("/login")} />
+        <TextButton label={t("이미 계정이 있어요")} c={color.blue} onPress={() => router.push("/login")} />
       </View>
     </View>
   );
